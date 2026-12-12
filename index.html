@@ -435,6 +435,8 @@ const gbtn=document.getElementById('gbtn');
 // Namen im Titel des Familienkalenders, z. B. „Papa: Zahnarzt“ → Spalte Papa. Nur auf diesem Gerät gespeichert, nicht im Code.
 let gAli={0:'Papa',1:'Mama'};try{gAli=JSON.parse(localStorage.getItem('fp_alias')||'null')||gAli}catch(e){}
 const aliases=p=>(gAli[p]||'').split(',').map(x=>x.trim()).filter(Boolean);
+// Spaltennamen: erster eingetragener Name, sonst Papa/Mama/Kind 1…
+const PN=P.map(p=>p.n);const applyNames=()=>P.forEach((p,i)=>p.n=aliases(i)[0]||PN[i]);applyNames();
 const escRe=x=>x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
 const pref=w=>w<0?'':(aliases(w)[0]||P[w].n)+': ';
 function splitTitle(t){let rest=t.trim(),who=[],hit=true;
@@ -500,12 +502,12 @@ function openGSettings(first){
   dlgOpen(`<form class="addf" id="gsf"><h3>Google-Kalender zuordnen</h3><p class="sub" style="margin:0 0 6px">${first?'Angemeldet. ':''}Welcher Kalender gehört zu wem? Es werden nur Kalender angezeigt, die für dieses Konto freigegeben sind.</p>
   ${SLOTS.map(([k,n])=>`<label class="gsl"><span>${k<0?'👪':P[k].e} ${n}</span><select data-slot="${k}"><option value="">– keiner –</option>${gCals.map(c=>`<option value="${esc(c.id)}"${gMap[k]===c.id?' selected':''}>${esc(c.n)}${['owner','writer'].includes(c.role)?'':' (nur lesen)'}</option>`).join('')}</select></label>`).join('')}
   <h3 style="margin-top:10px;font-size:20px">Namen im Familienkalender</h3><p class="sub" style="margin:0 0 6px">Steht ein Name vorne im Titel (z. B. „Max: Fußball“), kommt der Termin in die Spalte dieser Person. Mehrere Schreibweisen mit Komma trennen. Wird nur auf diesem Gerät gespeichert.</p>
-  ${P.map((p,i)=>`<label class="gsl"><span>${p.e} ${p.n}</span><input data-ali="${i}" value="${esc(gAli[i]||'')}" placeholder="z. B. ${i<2?p.n:'Vorname'}" aria-label="Namen für ${p.n}"></label>`).join('')}
+  ${P.map((p,i)=>`<label class="gsl"><span>${p.e} ${PN[i]}</span><input data-ali="${i}" value="${esc(gAli[i]||'')}" placeholder="z. B. ${i<2?p.n:'Vorname'}" aria-label="Namen für ${p.n}"></label>`).join('')}
   <button class="asub" style="--c:var(--acc)">Speichern</button>
   <div class="arow"><button type="button" class="edel" id="gout">Abmelden</button><button type="button" class="ecan" id="ecan">Abbrechen</button></div></form>`);
   document.getElementById('ecan').onclick=dlgClose;
   document.getElementById('gout').onclick=()=>{if(gTok&&window.google)google.accounts.oauth2.revoke(gTok,()=>{});gTok=null;gOn=false;GEV=[];try{localStorage.removeItem('fp_gwas')}catch(e){}gStatus('Mit Google verbinden',false);document.getElementById('note').textContent='Beispieldaten. Nach „Mit Google verbinden“ werden die echten Kalender angezeigt.';dlgClose();draw()};
-  document.getElementById('gsf').addEventListener('submit',e=>{e.preventDefault();gMap={};e.target.querySelectorAll('[data-slot]').forEach(s=>{if(s.value)gMap[s.dataset.slot]=s.value});gAli={};e.target.querySelectorAll('[data-ali]').forEach(x=>{if(x.value.trim())gAli[x.dataset.ali]=x.value.trim()});try{localStorage.setItem('fp_alias',JSON.stringify(gAli))}catch(err){}
+  document.getElementById('gsf').addEventListener('submit',e=>{e.preventDefault();gMap={};e.target.querySelectorAll('[data-slot]').forEach(s=>{if(s.value)gMap[s.dataset.slot]=s.value});gAli={};e.target.querySelectorAll('[data-ali]').forEach(x=>{if(x.value.trim())gAli[x.dataset.ali]=x.value.trim()});try{localStorage.setItem('fp_alias',JSON.stringify(gAli))}catch(err){}applyNames();drawTasks();
     try{localStorage.setItem('fp_calmap',JSON.stringify(gMap))}catch(e){}dlgClose();
     if(Object.keys(gMap).length){gOn=true;gRange=null;gStatus('✓ Google',true);document.getElementById('note').textContent='Echte Daten aus Google Kalender. Aufgaben, Menü und Einkauf noch Beispieldaten.';draw()}})}
 gbtn.onclick=()=>{if(!gTok||Date.now()>gExp){gLogin(!!gMapOk());return}askPin([0,1],'Google-Einstellungen: nur Eltern',()=>openGSettings(false))};

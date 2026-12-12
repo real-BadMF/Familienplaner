@@ -29,6 +29,7 @@ input{font:inherit;font-size:16px;color:inherit}
 .gbtn{min-height:44px;padding:0 16px;border-radius:999px;background:#fff;color:var(--acc);font-weight:800;font-size:14px}
 .gbtn.ok{background:rgba(255,255,255,.18);color:#fff}
 .gsl{display:flex;align-items:center;gap:10px}.gsl span{width:130px;font-weight:700;flex:none}
+.gsl input{flex:1;min-height:46px;border-radius:12px;border:1px solid var(--line);background:var(--soft);padding:0 10px;font-size:16px}
 .gsl select{flex:1;min-height:46px;border-radius:12px;border:1px solid var(--line);background:var(--soft);padding:0 8px;font-size:16px}
 header{display:flex;flex-wrap:wrap;align-items:center;gap:10px 22px;padding:8px 16px;background:var(--acc);color:#fff;flex:none}
 #clock{font-size:38px;font-weight:800;line-height:1;letter-spacing:-.02em}
@@ -431,6 +432,15 @@ const SLOTS=[[-1,'Familie (alle)'],[0,'Papa'],[1,'Mama'],[2,'Kind 1'],[3,'Kind 2
 const gMapOk=()=>Object.values(gMap).some(Boolean);
 let gMap={};try{gMap=JSON.parse(localStorage.getItem('fp_calmap')||'{}')}catch(e){}
 const gbtn=document.getElementById('gbtn');
+// Namen im Titel des Familienkalenders, z. B. „Papa: Zahnarzt“ → Spalte Papa. Nur auf diesem Gerät gespeichert, nicht im Code.
+let gAli={0:'Papa',1:'Mama'};try{gAli=JSON.parse(localStorage.getItem('fp_alias')||'null')||gAli}catch(e){}
+const aliases=p=>(gAli[p]||'').split(',').map(x=>x.trim()).filter(Boolean);
+const escRe=x=>x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+const pref=w=>w<0?'':(aliases(w)[0]||P[w].n)+': ';
+function splitTitle(t){let rest=t.trim(),who=[],hit=true;
+  while(hit){hit=false;for(let p=0;p<5&&!hit;p++)for(const a of aliases(p)){if(new RegExp('^'+escRe(a)+'(?=$|[\\s:,+&/–-])','i').test(rest)){who.push(p);rest=rest.slice(a.length).replace(/^[\s:,+&/–-]*(und\s+)?/i,'');hit=true;break}}}
+  const pre=who.length?t.trim().slice(0,t.trim().length-rest.length).trim():'';
+  return {who:[...new Set(who)],rest:rest||t,pre}}
 function gStatus(t,ok){gbtn.textContent=t;gbtn.classList.toggle('ok',!!ok)}
 function gErr(err){gStatus('Google: Fehler',false);const n=document.getElementById('note');if(n)n.textContent='Google-Fehler: '+(err&&err.message||err)}
 function gInit(){if(gClient)return true;
@@ -463,8 +473,9 @@ async function gLoad(st,en){gLoading=true;
           const ed=allday?(([y,m,d])=>new Date(y,m-1,d))(e.end.date.split('-').map(Number)):new Date(e.end.dateTime);
           const tm=allday?'ganztags':pad(sd.getHours())+':'+pad(sd.getMinutes());
           const days=allday?Math.max(1,Math.round((ed-sd)/864e5)):1;
-          for(let k=0;k<days;k++){const dd=addD(sd,k),x=[wd(dd),who,tm,e.summary||'(ohne Titel)',key(dd)];
-            x.id='g'+out.length;x.g={cal:cid,calName:cal?cal.n:'',ev:e.id,allday,dur:ed-sd,rec:!!e.recurringEventId,canEdit:cal?['owner','writer'].includes(cal.role):false};out.push(x)}}
+          const full=e.summary||'(ohne Titel)',sp=who<0?splitTitle(full):{who:[],rest:full,pre:''},tg=sp.who.length?sp.who:[who];
+          for(let k=0;k<days;k++)for(const w of tg){const dd=addD(sd,k),x=[wd(dd),w,tm,sp.who.length?sp.rest:full,key(dd)];
+            x.id='g'+out.length;x.g={cal:cid,calName:cal?cal.n:'',ev:e.id,allday,dur:ed-sd,rec:!!e.recurringEventId,canEdit:cal?['owner','writer'].includes(cal.role):false,fam:who<0,pre:sp.pre,multi:sp.who.length>1};out.push(x)}}
         page=j.nextPageToken}while(page)}
     GEV=out;gRange=[st,en,Date.now()];gStatus('✓ Google',true);draw()}
   catch(err){gErr(err)}finally{gLoading=false}}
@@ -472,22 +483,29 @@ function gBody(t,z,nd,allday,dur){
   if(allday||z==='ganztags'){const e=addD(nd,Math.max(1,Math.round((dur||864e5)/864e5)));return {summary:t,start:{date:iso(nd)},end:{date:iso(e)}}}
   const [h,mi]=z.split(':').map(Number),s=new Date(nd.getFullYear(),nd.getMonth(),nd.getDate(),h,mi),e=new Date(s.getTime()+(dur||36e5));
   return {summary:t,start:{dateTime:s.toISOString()},end:{dateTime:e.toISOString()}}}
-async function gAdd(t,z,dt,who){const cid=gMap[who];if(!cid)throw new Error(`Für ${who<0?'„Familie“':P[who].n} ist kein Google-Kalender zugeordnet`);
-  await gApi(`calendars/${encodeURIComponent(cid)}/events`,{method:'POST',body:JSON.stringify(gBody(t,z,dt,false,36e5))});gRange=null;draw()}
+async function gAdd(t,z,dt,who){let cid=gMap[who],sum=t;
+  if(!cid&&who>=0&&gMap[-1]){cid=gMap[-1];sum=pref(who)+t} // kein eigener Kalender: in den Familienkalender mit Namen vorne
+  if(!cid)throw new Error(`Für ${who<0?'„Familie“':P[who].n} ist kein Google-Kalender zugeordnet`);
+  await gApi(`calendars/${encodeURIComponent(cid)}/events`,{method:'POST',body:JSON.stringify(gBody(sum,z,dt,false,36e5))});gRange=null;draw()}
 async function gSave(r,t,z,nd,nw){const g=r.g;if(!g.canEdit)throw new Error('Keine Schreibrechte für diesen Kalender');
-  await gApi(`calendars/${encodeURIComponent(g.cal)}/events/${encodeURIComponent(g.ev)}`,{method:'PATCH',body:JSON.stringify(gBody(t,z,nd,g.allday,g.dur))});
-  const dest=gMap[nw];if(nw!==r[1]&&dest&&dest!==g.cal)await gApi(`calendars/${encodeURIComponent(g.cal)}/events/${encodeURIComponent(g.ev)}/move?destination=${encodeURIComponent(dest)}`,{method:'POST'});
+  const dest=gMap[nw],moving=nw!==r[1]&&dest&&dest!==g.cal;
+  // im Familienkalender steht der Name vorne im Titel: beim Speichern wieder davorsetzen
+  let sum=t;if(g.fam&&!moving){sum=nw===r[1]?(g.pre?g.pre+' '+t:t):pref(nw)+t}
+  await gApi(`calendars/${encodeURIComponent(g.cal)}/events/${encodeURIComponent(g.ev)}`,{method:'PATCH',body:JSON.stringify(gBody(sum,z,nd,g.allday,g.dur))});
+if(nw!==r[1]&&dest&&dest!==g.cal)await gApi(`calendars/${encodeURIComponent(g.cal)}/events/${encodeURIComponent(g.ev)}/move?destination=${encodeURIComponent(dest)}`,{method:'POST'});
   gRange=null;draw()}
 async function gDel(r){const g=r.g;if(!g.canEdit)throw new Error('Keine Schreibrechte für diesen Kalender');
   await gApi(`calendars/${encodeURIComponent(g.cal)}/events/${encodeURIComponent(g.ev)}`,{method:'DELETE'});gRange=null;draw()}
 function openGSettings(first){
   dlgOpen(`<form class="addf" id="gsf"><h3>Google-Kalender zuordnen</h3><p class="sub" style="margin:0 0 6px">${first?'Angemeldet. ':''}Welcher Kalender gehört zu wem? Es werden nur Kalender angezeigt, die für dieses Konto freigegeben sind.</p>
   ${SLOTS.map(([k,n])=>`<label class="gsl"><span>${k<0?'👪':P[k].e} ${n}</span><select data-slot="${k}"><option value="">– keiner –</option>${gCals.map(c=>`<option value="${esc(c.id)}"${gMap[k]===c.id?' selected':''}>${esc(c.n)}${['owner','writer'].includes(c.role)?'':' (nur lesen)'}</option>`).join('')}</select></label>`).join('')}
+  <h3 style="margin-top:10px;font-size:20px">Namen im Familienkalender</h3><p class="sub" style="margin:0 0 6px">Steht ein Name vorne im Titel (z. B. „Max: Fußball“), kommt der Termin in die Spalte dieser Person. Mehrere Schreibweisen mit Komma trennen. Wird nur auf diesem Gerät gespeichert.</p>
+  ${P.map((p,i)=>`<label class="gsl"><span>${p.e} ${p.n}</span><input data-ali="${i}" value="${esc(gAli[i]||'')}" placeholder="z. B. ${i<2?p.n:'Vorname'}" aria-label="Namen für ${p.n}"></label>`).join('')}
   <button class="asub" style="--c:var(--acc)">Speichern</button>
   <div class="arow"><button type="button" class="edel" id="gout">Abmelden</button><button type="button" class="ecan" id="ecan">Abbrechen</button></div></form>`);
   document.getElementById('ecan').onclick=dlgClose;
   document.getElementById('gout').onclick=()=>{if(gTok&&window.google)google.accounts.oauth2.revoke(gTok,()=>{});gTok=null;gOn=false;GEV=[];try{localStorage.removeItem('fp_gwas')}catch(e){}gStatus('Mit Google verbinden',false);document.getElementById('note').textContent='Beispieldaten. Nach „Mit Google verbinden“ werden die echten Kalender angezeigt.';dlgClose();draw()};
-  document.getElementById('gsf').addEventListener('submit',e=>{e.preventDefault();gMap={};e.target.querySelectorAll('[data-slot]').forEach(s=>{if(s.value)gMap[s.dataset.slot]=s.value});
+  document.getElementById('gsf').addEventListener('submit',e=>{e.preventDefault();gMap={};e.target.querySelectorAll('[data-slot]').forEach(s=>{if(s.value)gMap[s.dataset.slot]=s.value});gAli={};e.target.querySelectorAll('[data-ali]').forEach(x=>{if(x.value.trim())gAli[x.dataset.ali]=x.value.trim()});try{localStorage.setItem('fp_alias',JSON.stringify(gAli))}catch(err){}
     try{localStorage.setItem('fp_calmap',JSON.stringify(gMap))}catch(e){}dlgClose();
     if(Object.keys(gMap).length){gOn=true;gRange=null;gStatus('✓ Google',true);document.getElementById('note').textContent='Echte Daten aus Google Kalender. Aufgaben, Menü und Einkauf noch Beispieldaten.';draw()}})}
 gbtn.onclick=()=>{if(!gTok||Date.now()>gExp){gLogin(!!gMapOk());return}askPin([0,1],'Google-Einstellungen: nur Eltern',()=>openGSettings(false))};

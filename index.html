@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Familienplaner</title>
 <meta name="claude:search" content="Klickbarer Prototyp eines Familienplaners für ein 16-Zoll-Wandtablet. Wochenansicht mit eigener Spalte für jedes der fünf Familienmitglieder, Essensplan für Mittag- und Abendessen, Aufgaben (täglich, wöchentlich, einmalig) und Einkaufsliste. Ähnlich wie digitale Familienkalender à la Skylight oder Dæly, mit Nachtmodus und durchgehenden Zeilen für Familientermine, bunten Symbolen und einer persönlichen Ansicht pro Person mit Konfetti beim Abhaken, PIN-Schutz pro Person, Termine direkt am Tablet eintragen Essensbewertungen mit Sternen und Protokoll für die Eltern. Auf dem Handy als Wochenliste mit Tabs unten.">
+<script src="https://accounts.google.com/gsi/client" async defer></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -25,6 +26,10 @@ input{font:inherit;font-size:16px;color:inherit}
 <body>
 
 <style>
+.gbtn{min-height:44px;padding:0 16px;border-radius:999px;background:#fff;color:var(--acc);font-weight:800;font-size:14px}
+.gbtn.ok{background:rgba(255,255,255,.18);color:#fff}
+.gsl{display:flex;align-items:center;gap:10px}.gsl span{width:130px;font-weight:700;flex:none}
+.gsl select{flex:1;min-height:46px;border-radius:12px;border:1px solid var(--line);background:var(--soft);padding:0 8px;font-size:16px}
 header{display:flex;flex-wrap:wrap;align-items:center;gap:10px 22px;padding:8px 16px;background:var(--acc);color:#fff;flex:none}
 #clock{font-size:38px;font-weight:800;line-height:1;letter-spacing:-.02em}
 #today{font-size:18px;font-weight:600;opacity:.92}
@@ -47,6 +52,7 @@ header{display:flex;flex-wrap:wrap;align-items:center;gap:10px 22px;padding:8px 
     <button id="mFam" aria-pressed="true">Familie</button>
     <button id="mNight" aria-pressed="false">Nacht</button>
   </div>
+  <button class="gbtn" id="gbtn">Mit Google verbinden</button>
 </header>
 
 <style>
@@ -133,7 +139,7 @@ form button{min-height:46px;padding:0 16px;border-radius:12px;background:var(--a
     <ul id="shop"></ul>
     <form id="sform"><input id="sin" placeholder="Was wird gebraucht?" aria-label="Artikel hinzufügen"><button>+</button></form>
   </section>
-  <p class="note">Prototyp mit Beispieldaten, später aus Google Kalender, Sheets und Tasks.</p>
+  <p class="note" id="note">Beispieldaten. Nach „Mit Google verbinden“ werden die echten Kalender angezeigt.</p>
   <section class="pane" id="whoPane"><div class="bar"><h2>Wer bist du?</h2></div><div id="who"></div></section>
 </aside>
 <nav id="tabs" aria-label="Bereiche"><button data-tab="cal" aria-pressed="true"><span>📅</span>Kalender</button><button data-tab="tasks" aria-pressed="false"><span>✅</span>Aufgaben</button><button data-tab="shop" aria-pressed="false"><span>🛒</span>Einkaufen</button><button data-tab="me" aria-pressed="false"><span>👤</span>Ich</button></nav>
@@ -327,8 +333,9 @@ let ref=mon(new Date()), view='w';
 const today=new Date();
 REG.forEach((r,i)=>r.id='r'+i);
 const EXTRA=[]; // auf dem Tablet eingetragene Termine: [Wochentag, wer, Uhrzeit, Titel, Datum]
-const findEv=id=>(id[0]==='r'?REG:EXTRA).find(r=>r.id===id);
-const evOn=d=>REG.filter(r=>r[0]===wd(d)).filter(r=>!r.del).concat(EXTRA.filter(x=>x[4]===key(d)&&!x.del)).sort((a,b)=>a[2]<b[2]?-1:1);
+const findEv=id=>(id[0]==='g'?GEV:id[0]==='r'?REG:EXTRA).find(r=>r.id===id);
+let GEV=[],gOn=false;
+const evOn=d=>gOn?GEV.filter(x=>x[4]===key(d)&&!x.del).sort((a,b)=>a[2]<b[2]?-1:1):REG.filter(r=>r[0]===wd(d)).filter(r=>!r.del).concat(EXTRA.filter(x=>x[4]===key(d)&&!x.del)).sort((a,b)=>a[2]<b[2]?-1:1);
 
 function evHtml(r,d){const c=r[1]<0?'var(--acc)':P[r[1]].c;return `<button class="ev${r[1]<0?' fam':''}" style="--c:${c}" data-ev="${r.id}" data-dk="${d?key(d):''}"><small>${r[2]}</small>${lbl(r[3])}</button>`}
 
@@ -355,6 +362,7 @@ function drawMonth(){
   document.getElementById('month').innerHTML=h;
 }
 function draw(){
+  if(gOn)ensureRange();
   const g=document.getElementById('grid').parentNode,m=document.getElementById('month');
   g.style.display=view==='w'?'':'none';m.style.display=view==='m'?'grid':'none';
   if(isPhone.matches&&view==='m'){view='w';ref=mon(ref)}
@@ -410,6 +418,83 @@ document.body.dataset.tab='cal';
 document.getElementById('tabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(!b)return;document.body.dataset.tab=b.dataset.tab;
   document.querySelectorAll('#tabs button').forEach(x=>x.ariaPressed=String(x===b));scrollTo(0,0)});
 const isPhone=matchMedia('(max-width:700px)');
+
+
+// ===== Google Kalender =====
+// Sicherheit: nur die Client-ID steht im Code (nicht geheim). Kein Client-Secret.
+// Das Zugriffstoken liegt nur im Arbeitsspeicher und läuft nach ca. 1 Stunde ab.
+// Berechtigungen: nur Termine lesen/schreiben + Kalenderliste lesen – kein Zugriff auf Mail, Kontakte, Drive.
+const G_CLIENT='512921803036-epfqs7f6umucrblm6uvj86b75287163f.apps.googleusercontent.com';
+const G_SCOPE='https://www.googleapis.com/auth/calendar.events https://www.googleapis.com/auth/calendar.calendarlist.readonly';
+let gTok=null,gExp=0,gClient=null,gCals=[],gRange=null,gLoading=false,gPending=null;
+const SLOTS=[[-1,'Familie (alle)'],[0,'Papa'],[1,'Mama'],[2,'Kind 1'],[3,'Kind 2'],[4,'Kind 3']];
+const gMapOk=()=>Object.values(gMap).some(Boolean);
+let gMap={};try{gMap=JSON.parse(localStorage.getItem('fp_calmap')||'{}')}catch(e){}
+const gbtn=document.getElementById('gbtn');
+function gStatus(t,ok){gbtn.textContent=t;gbtn.classList.toggle('ok',!!ok)}
+function gErr(err){gStatus('Google: Fehler',false);const n=document.getElementById('note');if(n)n.textContent='Google-Fehler: '+(err&&err.message||err)}
+function gInit(){if(gClient)return true;
+  if(!(window.google&&google.accounts&&google.accounts.oauth2)){gErr(location.hostname.endsWith('github.io')?'Google-Anmeldung lädt noch – bitte gleich nochmal tippen':'Google-Anmeldung funktioniert nur unter real-badmf.github.io');return false}
+  gClient=google.accounts.oauth2.initTokenClient({client_id:G_CLIENT,scope:G_SCOPE,callback:r=>{
+    if(r.error){gErr(r.error);return}gTok=r.access_token;gExp=Date.now()+(r.expires_in-60)*1000;
+    try{localStorage.setItem('fp_gwas','1')}catch(e){}gAfterLogin()}});return true}
+function gLogin(silent){if(!gInit())return;gClient.requestAccessToken({prompt:silent?'':'select_account'})}
+async function gApi(path,opt={}){
+  if(!gTok||Date.now()>gExp){gStatus('Google: bitte antippen',false);throw new Error('Anmeldung abgelaufen – einmal auf den Bildschirm tippen')}
+  const r=await fetch('https://www.googleapis.com/calendar/v3/'+path,{...opt,headers:{Authorization:'Bearer '+gTok,'Content-Type':'application/json',...(opt.headers||{})}});
+  if(r.status===204)return null;const j=await r.json().catch(()=>({}));
+  if(!r.ok)throw new Error((j.error&&j.error.message)||('HTTP '+r.status));return j}
+async function gAfterLogin(){
+  try{const l=await gApi('users/me/calendarList?minAccessRole=reader&maxResults=100');gCals=(l.items||[]).map(c=>({id:c.id,n:c.summaryOverride||c.summary,role:c.accessRole}));
+    const mapped=Object.values(gMap).filter(Boolean);
+    if(!mapped.length){gStatus('Google: Kalender zuordnen',true);openGSettings(true);return}
+    gOn=true;gRange=null;gStatus('✓ Google',true);document.getElementById('note').textContent='Echte Daten aus Google Kalender. Aufgaben, Menü und Einkauf noch Beispieldaten.';draw()}
+  catch(err){gErr(err)}}
+function ensureRange(){
+  const st=view==='w'?ref:mon(new Date(ref.getFullYear(),ref.getMonth(),1)),en=addD(st,view==='w'?7:42);
+  if(gRange&&st>=gRange[0]&&en<=gRange[1]&&Date.now()-gRange[2]<5*60000)return;
+  if(gLoading)return;gLoad(addD(st,-7),addD(en,14))}
+async function gLoad(st,en){gLoading=true;
+  try{const out=[];
+    for(const [slot,cid] of Object.entries(gMap)){if(!cid)continue;const who=+slot,cal=gCals.find(c=>c.id===cid);
+      let page='';do{const j=await gApi(`calendars/${encodeURIComponent(cid)}/events?singleEvents=true&orderBy=startTime&maxResults=250&timeMin=${st.toISOString()}&timeMax=${en.toISOString()}${page?'&pageToken='+page:''}`);
+        for(const e of j.items||[]){if(e.status==='cancelled')continue;const allday=!!(e.start&&e.start.date);
+          const sd=allday?(([y,m,d])=>new Date(y,m-1,d))(e.start.date.split('-').map(Number)):new Date(e.start.dateTime);
+          const ed=allday?(([y,m,d])=>new Date(y,m-1,d))(e.end.date.split('-').map(Number)):new Date(e.end.dateTime);
+          const tm=allday?'ganztags':pad(sd.getHours())+':'+pad(sd.getMinutes());
+          const days=allday?Math.max(1,Math.round((ed-sd)/864e5)):1;
+          for(let k=0;k<days;k++){const dd=addD(sd,k),x=[wd(dd),who,tm,e.summary||'(ohne Titel)',key(dd)];
+            x.id='g'+out.length;x.g={cal:cid,calName:cal?cal.n:'',ev:e.id,allday,dur:ed-sd,rec:!!e.recurringEventId,canEdit:cal?['owner','writer'].includes(cal.role):false};out.push(x)}}
+        page=j.nextPageToken}while(page)}
+    GEV=out;gRange=[st,en,Date.now()];gStatus('✓ Google',true);draw()}
+  catch(err){gErr(err)}finally{gLoading=false}}
+function gBody(t,z,nd,allday,dur){
+  if(allday||z==='ganztags'){const e=addD(nd,Math.max(1,Math.round((dur||864e5)/864e5)));return {summary:t,start:{date:iso(nd)},end:{date:iso(e)}}}
+  const [h,mi]=z.split(':').map(Number),s=new Date(nd.getFullYear(),nd.getMonth(),nd.getDate(),h,mi),e=new Date(s.getTime()+(dur||36e5));
+  return {summary:t,start:{dateTime:s.toISOString()},end:{dateTime:e.toISOString()}}}
+async function gAdd(t,z,dt,who){const cid=gMap[who];if(!cid)throw new Error(`Für ${who<0?'„Familie“':P[who].n} ist kein Google-Kalender zugeordnet`);
+  await gApi(`calendars/${encodeURIComponent(cid)}/events`,{method:'POST',body:JSON.stringify(gBody(t,z,dt,false,36e5))});gRange=null;draw()}
+async function gSave(r,t,z,nd,nw){const g=r.g;if(!g.canEdit)throw new Error('Keine Schreibrechte für diesen Kalender');
+  await gApi(`calendars/${encodeURIComponent(g.cal)}/events/${encodeURIComponent(g.ev)}`,{method:'PATCH',body:JSON.stringify(gBody(t,z,nd,g.allday,g.dur))});
+  const dest=gMap[nw];if(nw!==r[1]&&dest&&dest!==g.cal)await gApi(`calendars/${encodeURIComponent(g.cal)}/events/${encodeURIComponent(g.ev)}/move?destination=${encodeURIComponent(dest)}`,{method:'POST'});
+  gRange=null;draw()}
+async function gDel(r){const g=r.g;if(!g.canEdit)throw new Error('Keine Schreibrechte für diesen Kalender');
+  await gApi(`calendars/${encodeURIComponent(g.cal)}/events/${encodeURIComponent(g.ev)}`,{method:'DELETE'});gRange=null;draw()}
+function openGSettings(first){
+  dlgOpen(`<form class="addf" id="gsf"><h3>Google-Kalender zuordnen</h3><p class="sub" style="margin:0 0 6px">${first?'Angemeldet. ':''}Welcher Kalender gehört zu wem? Es werden nur Kalender angezeigt, die für dieses Konto freigegeben sind.</p>
+  ${SLOTS.map(([k,n])=>`<label class="gsl"><span>${k<0?'👪':P[k].e} ${n}</span><select data-slot="${k}"><option value="">– keiner –</option>${gCals.map(c=>`<option value="${esc(c.id)}"${gMap[k]===c.id?' selected':''}>${esc(c.n)}${['owner','writer'].includes(c.role)?'':' (nur lesen)'}</option>`).join('')}</select></label>`).join('')}
+  <button class="asub" style="--c:var(--acc)">Speichern</button>
+  <div class="arow"><button type="button" class="edel" id="gout">Abmelden</button><button type="button" class="ecan" id="ecan">Abbrechen</button></div></form>`);
+  document.getElementById('ecan').onclick=dlgClose;
+  document.getElementById('gout').onclick=()=>{if(gTok&&window.google)google.accounts.oauth2.revoke(gTok,()=>{});gTok=null;gOn=false;GEV=[];try{localStorage.removeItem('fp_gwas')}catch(e){}gStatus('Mit Google verbinden',false);document.getElementById('note').textContent='Beispieldaten. Nach „Mit Google verbinden“ werden die echten Kalender angezeigt.';dlgClose();draw()};
+  document.getElementById('gsf').addEventListener('submit',e=>{e.preventDefault();gMap={};e.target.querySelectorAll('[data-slot]').forEach(s=>{if(s.value)gMap[s.dataset.slot]=s.value});
+    try{localStorage.setItem('fp_calmap',JSON.stringify(gMap))}catch(e){}dlgClose();
+    if(Object.keys(gMap).length){gOn=true;gRange=null;gStatus('✓ Google',true);document.getElementById('note').textContent='Echte Daten aus Google Kalender. Aufgaben, Menü und Einkauf noch Beispieldaten.';draw()}})}
+gbtn.onclick=()=>{if(!gTok||Date.now()>gExp){gLogin(!!gMapOk());return}askPin([0,1],'Google-Einstellungen: nur Eltern',()=>openGSettings(false))};
+// abgelaufene Anmeldung beim nächsten Antippen still erneuern (braucht eine Berührung, sonst blockiert der Browser das Fenster)
+document.addEventListener('pointerdown',e=>{if(e.target.closest('#gbtn'))return;let was=false;try{was=localStorage.getItem('fp_gwas')==='1'}catch(e){}
+  if(was&&(!gTok||Date.now()>gExp)&&gInit())gClient.requestAccessToken({prompt:''})},{capture:true});
+setInterval(()=>{if(gOn&&gTok&&Date.now()<gExp){gRange=null;draw()}},5*60000);
 
 // Uhr und Nachtmodus
 const pad=n=>String(n).padStart(2,'0');
@@ -554,6 +639,7 @@ meEl.addEventListener('click',e=>{const c=e.target.closest('[data-w]');if(!c)ret
 meEl.addEventListener('submit',e=>{if(e.target.id!=='addf')return;e.preventDefault();
   const t=document.getElementById('at').value.trim(),dv=document.getElementById('ad').value,z=document.getElementById('az').value||'00:00';if(!t||!dv)return;
   const [y,m,d]=dv.split('-').map(Number),dt=new Date(y,m-1,d),who=meP<2?addWho:meP;
+  if(gOn){gAdd(t,z,dt,who).then(()=>{addLog(meP,`Termin eingetragen: ${t}, ${d}.${m}. ${z} für ${who<0?'alle':P[who].n}`);drawMe();document.getElementById('aok').textContent=`Eingetragen: ${t} am ${d}. ${MG[m-1]} um ${z}`}).catch(err=>{document.getElementById('aok').textContent=err.message});return}
   const nx=[wd(dt),who,z,t,key(dt)];nx.id='x'+EXTRA.length;EXTRA.push(nx);
   addLog(meP,`Termin eingetragen: ${t}, ${d}.${m}. ${z} für ${who<0?'alle':P[who].n}`);
   drawMe();const ok=document.getElementById('aok');ok.textContent=`Eingetragen: ${t} am ${d}. ${MG[m-1]} um ${z}`;draw()});
@@ -565,14 +651,14 @@ function dlgOpen(html){const dl=document.getElementById('dlg');document.getEleme
 function dlgClose(){const dl=document.getElementById('dlg');if(dl.open)dl.close()}
 function evDate(){const [y,m,d]=evDk.split('-').map(Number);return new Date(y,m-1,d)}
 function openEv(id,dk){evCur=findEv(id);evDk=dk;if(!evCur)return;const r=evCur,d=evDate(),c=r[1]<0?'var(--acc)':P[r[1]].c;
-  dlgOpen(`<div style="--c:${c}"><p class="sub" style="margin:0">${r[1]<0?'Ganze Familie':P[r[1]].e+' '+P[r[1]].n}${r.id[0]==='r'?' · jede Woche':''}</p>
+  dlgOpen(`<div style="--c:${c}"><p class="sub" style="margin:0">${r[1]<0?'Ganze Familie':P[r[1]].e+' '+P[r[1]].n}${r.id[0]==='r'?' · jede Woche':''}${r.g&&r.g.rec?' · Serientermin':''}${r.g?' · '+esc(r.g.calName):''}</p>
   <h3>${lbl(r[3])}</h3><p class="evwhen">${DL[wd(d)]}, ${d.getDate()}. ${MG[d.getMonth()]} · ${r[2]} Uhr</p>
   <button class="close evbtn" id="evEdit">Bearbeiten</button><button class="close" id="cls" style="background:var(--soft);color:var(--ink);margin-top:8px">Schließen</button></div>`);
   document.getElementById('cls').onclick=dlgClose;
   document.getElementById('evEdit').onclick=()=>{const w=r[1],allow=w<0?[0,1]:(PIN[w]?[w,0,1]:[0,1]);dlgClose();
     askPin(allow,w<0?'Familientermin: nur Eltern':`Termin von ${P[w].n} bearbeiten`,a=>editEv(a))}}
 function editEv(actor){const r=evCur,par=actor<2,c=r[1]<0?'var(--acc)':P[r[1]].c;evWho=r[1];evDel=false;const d=evDate();
-  dlgOpen(`<form class="addf" id="evf" style="--c:${c}"><h3>Termin bearbeiten</h3><p class="sub" style="margin:0 0 6px">Angemeldet: ${P[actor].e} ${P[actor].n}${r.id[0]==='r'?' · Serientermin, gilt für jede Woche':''}</p>
+  dlgOpen(`<form class="addf" id="evf" style="--c:${c}"><h3>Termin bearbeiten</h3><p class="sub" style="margin:0 0 6px">Angemeldet: ${P[actor].e} ${P[actor].n}${r.id[0]==='r'?' · Serientermin, gilt für jede Woche':''}${r.g&&r.g.rec?' · Änderung gilt nur für diesen einen Termin':''}</p>
   <input id="et" required value="${esc(r[3])}" aria-label="Titel">
   <div class="arow"><input type="date" id="ed" value="${iso(d)}" aria-label="Datum"><input type="time" id="ez" value="${r[2]}" aria-label="Uhrzeit"></div>
   ${par?`<div class="chips" role="group" aria-label="Für wen">${P.map((p,i)=>`<button type="button" data-ew="${i}" aria-pressed="${evWho===i}" style="--c:${p.c}">${p.e} ${p.n}</button>`).join('')}<button type="button" data-ew="-1" aria-pressed="${evWho===-1}" style="--c:var(--acc)">Alle</button></div>`:''}
@@ -582,9 +668,11 @@ function editEv(actor){const r=evCur,par=actor<2,c=r[1]<0?'var(--acc)':P[r[1]].c
   f.addEventListener('click',e=>{const b=e.target.closest('[data-ew]');if(!b)return;evWho=+b.dataset.ew;f.querySelectorAll('[data-ew]').forEach(x=>x.ariaPressed=String(+x.dataset.ew===evWho))});
   document.getElementById('ecan').onclick=dlgClose;
   document.getElementById('edel').onclick=e=>{if(!evDel){evDel=true;e.target.textContent='Wirklich löschen?';return}
+    if(r.g){gDel(r).then(()=>addLog(actor,`Termin gelöscht: ${r[3]}`)).catch(err=>gErr(err));dlgClose();return}
     r.del=true;addLog(actor,`Termin gelöscht: ${r[3]}`);dlgClose();draw()};
   f.addEventListener('submit',e=>{e.preventDefault();const t=document.getElementById('et').value.trim();if(!t)return;
     const [y,m,dd]=document.getElementById('ed').value.split('-').map(Number),nd=new Date(y,m-1,dd),old=`${r[3]} ${r[2]}`;
+    if(r.g){const z=document.getElementById('ez').value||r[2],nw=par?evWho:r[1];gSave(r,t,z,nd,nw).then(()=>addLog(actor,`Termin geändert: ${old} → ${t} ${z}`)).catch(err=>gErr(err));dlgClose();return}
     r[3]=t;r[2]=document.getElementById('ez').value||r[2];r[0]=wd(nd);if(r.id[0]==='x')r[4]=key(nd);if(par)r[1]=evWho;
     addLog(actor,`Termin geändert: ${old} → ${t} ${r[2]}${par?` (${r[1]<0?'alle':P[r[1]].n})`:''}`);dlgClose();draw()})}
 

@@ -440,8 +440,10 @@ const PN=P.map(p=>p.n);const applyNames=()=>P.forEach((p,i)=>p.n=aliases(i)[0]||
 const escRe=x=>x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
 const pref=w=>w<0?'':(aliases(w)[0]||P[w].n)+': ';
 function splitTitle(t){let rest=t.trim(),who=[],hit=true;
-  while(hit){hit=false;for(let p=0;p<5&&!hit;p++)for(const a of aliases(p)){if(new RegExp('^'+escRe(a)+'(?=$|[\\s:,+&/–-])','i').test(rest)){who.push(p);rest=rest.slice(a.length).replace(/^[\s:,+&/–-]*(und\s+)?/i,'');hit=true;break}}}
+  while(hit){hit=false;for(let p=0;p<5&&!hit;p++)for(const a of aliases(p)){if(new RegExp('^'+escRe(a)+'(?=$|[\\s:,+&/–-])','i').test(rest)){who.push(p);rest=rest.slice(a.length).replace(/^[\s:,+&/–-]*(und\s+|u\.\s*)?/i,'');hit=true;break}}}
   const pre=who.length?t.trim().slice(0,t.trim().length-rest.length).trim():'';
+  // kein Name vorne: Namen irgendwo im Titel als ganzes Wort suchen (z. B. „Zahnarzt Max und Lena“)
+  if(!who.length){for(let p=0;p<5;p++)for(const a of aliases(p))if(new RegExp('(^|[^\\p{L}\\p{N}])'+escRe(a)+'(?=$|[^\\p{L}\\p{N}])','iu').test(t)){who.push(p);break}}
   return {who:[...new Set(who)],rest:rest||t,pre}}
 function gStatus(t,ok){gbtn.textContent=t;gbtn.classList.toggle('ok',!!ok)}
 function gErr(err){gStatus('Google: Fehler',false);const n=document.getElementById('note');if(n)n.textContent='Google-Fehler: '+(err&&err.message||err)}

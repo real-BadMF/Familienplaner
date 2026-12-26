@@ -4,6 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Familienplaner</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<meta name="theme-color" content="#0f7a64">
 <meta name="claude:search" content="Klickbarer Prototyp eines Familienplaners für ein 16-Zoll-Wandtablet. Wochenansicht mit eigener Spalte für jedes der fünf Familienmitglieder, Essensplan für Mittag- und Abendessen, Aufgaben (täglich, wöchentlich, einmalig) und Einkaufsliste. Ähnlich wie digitale Familienkalender à la Skylight oder Dæly, mit Nachtmodus und durchgehenden Zeilen für Familientermine, bunten Symbolen und einer persönlichen Ansicht pro Person mit Konfetti beim Abhaken, PIN-Schutz pro Person, Termine direkt am Tablet eintragen Essensbewertungen mit Sternen und Protokoll für die Eltern. Auf dem Handy als Wochenliste mit Tabs unten.">
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -727,6 +730,11 @@ meEl.addEventListener('click',e=>{const b=e.target.closest('[data-rate]');if(!b)
   draw()});
 
 function logHtml(){return LOG.length?LOG.map(l=>`<li><span class="lt">${l.t}</span><b style="color:${l.a<0?'var(--mute)':P[l.a].c}">${l.a<0?'Unbekannt':P[l.a].n}</b> ${esc(l.x)}</li>`).join(''):'<li class="lt">Noch keine Einträge</li>'}
+
+// Bildschirm anlassen, solange der Planer auf dem Tablet sichtbar ist
+let wl=null;
+async function keepOn(){if(isPhone.matches||!navigator.wakeLock||document.visibilityState!=='visible'||(wl&&!wl.released))return;try{wl=await navigator.wakeLock.request('screen')}catch(e){}}
+keepOn();document.addEventListener('visibilitychange',keepOn);document.addEventListener('pointerdown',keepOn);
 
 tick();setInterval(tick,15000);draw();drawTasks();drawShop();
 if(isPhone.matches){const t=document.getElementById('agToday');if(t)setTimeout(()=>t.scrollIntoView({block:'start'}),50)}

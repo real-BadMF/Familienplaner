@@ -7,7 +7,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <meta name="theme-color" content="#0f7a64">
-<meta name="claude:search" content="Klickbarer Prototyp eines Familienplaners für ein 16-Zoll-Wandtablet. Wochenansicht mit eigener Spalte für jedes der fünf Familienmitglieder, Essensplan für Mittag- und Abendessen, Aufgaben (täglich, wöchentlich, einmalig) und Einkaufsliste. Ähnlich wie digitale Familienkalender à la Skylight oder Dæly, mit Nachtmodus und durchgehenden Zeilen für Familientermine, bunten Symbolen und einer persönlichen Ansicht pro Person mit Konfetti beim Abhaken, PIN-Schutz pro Person, Termine direkt am Tablet eintragen Essensbewertungen mit Sternen und Protokoll für die Eltern. Auf dem Handy als Wochenliste mit Tabs unten.">
+<meta name="claude:search" content="Klickbarer Prototyp eines Familienplaners für ein 16-Zoll-Wandtablet. Wochenansicht mit eigener Spalte für jedes der fünf Familienmitglieder, Essensplan für Mittag- und Abendessen, Aufgaben (täglich, wöchentlich, einmalig) und Einkaufsliste. Ähnlich wie digitale Familienkalender à la Skylight oder Dæly, mit Nachtmodus und durchgehenden Zeilen für Familientermine, bunten Symbolen und einer persönlichen Ansicht pro Person mit Konfetti beim Abhaken, PIN-Schutz pro Person, Termine direkt am Tablet eintragen Essensbewertungen mit Sternen und Protokoll für die Eltern. Auf dem Handy als Wochenliste mit Tabs unten. Mit Wettervorhersage für die Woche.">
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet">
@@ -37,7 +37,14 @@ input{font:inherit;font-size:16px;color:inherit}
 header{display:flex;flex-wrap:wrap;align-items:center;gap:10px 22px;padding:8px 16px;background:var(--acc);color:#fff;flex:none}
 #clock{font-size:38px;font-weight:800;line-height:1;letter-spacing:-.02em}
 #today{font-size:18px;font-weight:600;opacity:.92}
-.wx{font-size:15px;opacity:.9}
+.wx{font-size:16px;font-weight:700;color:#fff;min-height:44px;padding:0 14px;border-radius:999px;background:rgba(255,255,255,.14);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:330px}
+.wx i{font-style:normal;font-size:22px;vertical-align:-3px;margin-right:4px}.wx span{font-weight:600}
+.wnow{display:flex;align-items:center;gap:14px;margin:12px 0}.wnow i{font-style:normal;font-size:54px;line-height:1}.wnow b{font-size:44px;line-height:1}.wnow span{color:var(--mute);font-weight:600}
+.wd{display:grid;grid-template-columns:64px 34px minmax(0,1fr) 62px 40px 96px 40px;align-items:center;gap:8px;min-height:44px;border-top:1px solid var(--line)}
+.wd b,.wd .r{white-space:nowrap}.wnow i,.wnow b{flex:none}.wd i{font-style:normal;font-size:24px}.wd .r{color:#2f6fdb;font-weight:700;font-size:14px;text-align:right}.wd .lo{color:var(--mute);text-align:right}.wd .hi{font-weight:800}.wd .t{font-size:14px;color:var(--mute)}
+.wbar{height:8px;border-radius:9px;background:var(--soft);position:relative}.wbar span{position:absolute;top:0;bottom:0;border-radius:9px;background:linear-gradient(90deg,#69a7f0,#f0a83a)}
+.whit{display:flex;flex-direction:column;gap:6px}.whit button{min-height:46px;text-align:left;padding:6px 12px;border-radius:12px;background:var(--soft);color:var(--ink);font-weight:700}.whit small{font-weight:500;color:var(--mute)}
+@media(max-width:600px){.wd{grid-template-columns:60px 28px 62px 34px minmax(0,1fr) 34px;gap:6px}.wd .t{display:none}}
 .hsp{flex:1}
 .seg{display:flex;background:rgba(255,255,255,.16);border-radius:999px;padding:4px}
 .seg button{min-height:44px;padding:0 18px;border-radius:999px;font-weight:700;color:#fff}
@@ -46,7 +53,7 @@ header{display:flex;flex-wrap:wrap;align-items:center;gap:10px 22px;padding:8px 
 </style>
 <header>
   <div><div id="clock">--:--</div><div id="today"></div></div>
-  <div class="wx">☁ 4° · abends Regen</div>
+  <button class="wx" id="wx" aria-label="Wettervorhersage öffnen">Wetter …</button>
   <div class="hsp"></div>
   <div class="seg" role="group" aria-label="Ansicht">
     <button id="vWeek" aria-pressed="true">Woche</button>
@@ -85,6 +92,10 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:12px;padding:10p
 .ev{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
 .dl .ev{white-space:normal}.dl .ev small{display:block}
 .ev.fam{background:#d9efe9;border-left-color:var(--acc)}
+.ev.quiet{background:#f1f3f2;border-left-color:#cfd6d3;color:#6b7773}.famrow .ev.quiet{font-weight:600}
+.ql{display:flex;gap:4px}.ql .ev{flex:1 1 0}.cell.one .ev{-webkit-line-clamp:1}
+.more{display:block;font-style:normal;font-weight:800;font-size:12px;color:#c0341a;white-space:nowrap;margin-top:2px}.more:empty{display:none}
+.famrow{max-height:100%;overflow:hidden}
 .meal{display:block;width:100%;height:100%;text-align:left;border-radius:10px;padding:6px 8px;background:#fff3e6;font-size:14px;line-height:1.3}
 .meal small{display:block;color:var(--hot);font-weight:700;font-size:13px}
 #month{display:none;grid-template-columns:repeat(7,minmax(0,1fr));grid-template-rows:auto repeat(6,minmax(0,1fr));gap:5px}
@@ -282,7 +293,7 @@ button.hd:hover{background:color-mix(in srgb,var(--c) 10%,transparent)}
 #agenda,#whoPane,#tabs{display:none}
 @media(max-width:700px){
 body{padding-bottom:76px}
-header{padding:8px 12px;gap:6px 12px}#clock{font-size:30px}#today{font-size:15px}.wx,header .seg{display:none}
+header{padding:8px 12px;gap:6px 12px}#clock{font-size:30px}#today{font-size:15px}header .seg{display:none}.wx span{display:none}.wx{padding:0 10px}.gbtn{padding:0 10px}header{gap:6px 8px}
 main{padding:8px;gap:8px}
 main>section .scroll,#month{display:none!important}
 #agenda{display:flex;flex-direction:column;gap:10px}
@@ -348,9 +359,15 @@ REG.forEach((r,i)=>r.id='r'+i);
 const EXTRA=[]; // auf dem Tablet eingetragene Termine: [Wochentag, wer, Uhrzeit, Titel, Datum]
 const findEv=id=>(id[0]==='g'?GEV:id[0]==='r'?REG:EXTRA).find(r=>r.id===id);
 let GEV=[],gOn=false;
-const evOn=d=>gOn?GEV.filter(x=>x[4]===key(d)&&!x.del).sort((a,b)=>a[2]<b[2]?-1:1):REG.filter(r=>r[0]===wd(d)).filter(r=>!r.del).concat(EXTRA.filter(x=>x[4]===key(d)&&!x.del)).sort((a,b)=>a[2]<b[2]?-1:1);
+// Ferien und Geburtstage, die den ganzen Tag gelten, sind nur Erinnerungen: blassgrau und ohne Zuordnungspflicht
+const isQuiet=(time,title)=>time==='ganztags'&&/ferien|geburtstag/i.test(title);
+const quiet=r=>isQuiet(r[2],r.g?r.g.full:r[3]);
+// Reihenfolge: ganztägig, dann Erinnerungen, dann nach Uhrzeit
+const ord=r=>r[2]!=='ganztags'?'2'+r[2]:quiet(r)?'1':'0',byOrd=(a,b)=>ord(a)<ord(b)?-1:ord(a)>ord(b)?1:0;
+const evCls=r=>'ev'+(r[1]<0?' fam':'')+(quiet(r)?' quiet':r.g&&!r.g.sel?' un':'');
+const evOn=d=>gOn?GEV.filter(x=>x[4]===key(d)&&!x.del).sort(byOrd):REG.filter(r=>r[0]===wd(d)).filter(r=>!r.del).concat(EXTRA.filter(x=>x[4]===key(d)&&!x.del)).sort(byOrd);
 
-function evHtml(r,d){const c=r[1]<0?'var(--acc)':P[r[1]].c;return `<button class="ev${r[1]<0?' fam':''}${r.g&&!r.g.sel?' un':''}" style="--c:${c}" data-ev="${r.id}" data-dk="${d?key(d):''}"><small>${r[2]}</small>${lbl(r[3])}</button>`}
+function evHtml(r,d){const c=r[1]<0?'var(--acc)':P[r[1]].c;return `<button class="${evCls(r)}" style="--c:${c}" data-ev="${r.id}" data-dk="${d?key(d):''}">${r[2]==='ganztags'?'':`<small>${r[2]}</small>`}${lbl(r[3])}</button>`}
 
 function drawWeek(){
   const end=addD(ref,6);
@@ -358,20 +375,29 @@ function drawWeek(){
   let h='<div class="hd"></div>'+P.map((p,pi)=>`<button class="hd" data-p="${pi}" style="--c:${p.c}"><span class="av">${p.e}</span>${p.n}${PET[pi]?`<span class="fl">🔥${PET[pi].streak}</span>`:''}</button>`).join('')+'<div class="hd" style="--c:var(--hot)">Mittag / Abend</div>';
   for(let i=0;i<7;i++){
     const d=addD(ref,i),t=key(d)===key(today)?' row-today':'',ev=evOn(d);
-    const r=i+2,fam=ev.filter(x=>x[1]<0),pt=fam.length?`padding-top:${6+fam.length*25}px;`:'';
-    h+=`<button class="day${t}" style="grid-row:${r};grid-column:1" data-d="${i}"><b>${d.getDate()}</b><span>${DN[i]}</span></button>`;
-    h+=P.map((p,pi)=>`<div class="cell${t}" data-p="${pi}" style="grid-row:${r};grid-column:${pi+2};${pt}">${ev.filter(x=>x[1]===pi).map(x=>evHtml(x,d)).join('')}</div>`).join('');
+    // Zeilen je Tag von oben: ganztägig alle · ganztägig einzelne · mit Uhrzeit alle · mit Uhrzeit einzelne
+    const r=i+2,day=x=>x[2]==='ganztags',fam=ev.filter(x=>x[1]<0),fA=fam.filter(x=>day(x)&&!quiet(x)),fQ=fam.filter(quiet),fT=fam.filter(x=>!day(x));
+    const own=pi=>ev.filter(x=>x[1]===pi),n1=fA.length+(fQ.length?1:0),m=fT.length?Math.max(...P.map((p,pi)=>own(pi).filter(day).length)):0,pt=n1?`padding-top:${6+n1*25}px;`:'';
+    const gap=n=>n?`<div style="flex:none;height:${n*25-3}px"></div>`:'',H=a=>a.map(x=>evHtml(x,d)).join('');
+    h+=`<button class="day${t}" style="grid-row:${r};grid-column:1" data-d="${i}"><b>${d.getDate()}</b><span>${DN[i]}</span><em class="more" data-more="${i}"></em></button>`;
+    h+=P.map((p,pi)=>`<div class="cell${t}${m?' one':''}" data-r="${i}" data-p="${pi}" style="grid-row:${r};grid-column:${pi+2};${pt}">${H(own(pi).filter(day))}${fT.length?gap(m-own(pi).filter(day).length+fT.length):''}${H(own(pi).filter(x=>!day(x)))}</div>`).join('');
     h+=`<div class="cell${t}" style="grid-row:${r};grid-column:7"><button class="meal" data-d="${i}"><small>Mittag ${avgS(MENU[i][0])}</small>${lbl(MENU[i][0])}</button></div>`;
-    if(fam.length)h+=`<div class="famrow" style="grid-row:${r}">${fam.map(x=>evHtml(x,d)).join('')}</div>`;
+    if(fam.length)h+=`<div class="famrow" data-r="${i}" style="grid-row:${r}">${H(fA)}${fQ.length?`<div class="ql">${H(fQ)}</div>`:''}${gap(m)}${H(fT)}</div>`;
   }
-  document.getElementById('grid').innerHTML=h;
+  document.getElementById('grid').innerHTML=h;markMore();
 }
+// Passen nicht alle Termine in die Tageszeile, zeigt das Datum „+2 mehr“; Antippen öffnet den ganzen Tag
+function markMore(){const g=document.getElementById('grid');if(g.offsetParent===null)return;
+  g.querySelectorAll('[data-more]').forEach(m=>{const row=m.closest('.day').getBoundingClientRect(),hid=new Set();
+    g.querySelectorAll(`[data-r="${m.dataset.more}"] .ev`).forEach(e=>{if(e.getBoundingClientRect().top+16>row.bottom){const x=findEv(e.dataset.ev);hid.add(x&&x.g?x.g.ev:e.dataset.ev)}});
+    m.textContent=hid.size?`+${hid.size} mehr`:''})}
+addEventListener('resize',()=>markMore());if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>markMore());
 function drawMonth(){
   const f=new Date(ref.getFullYear(),ref.getMonth(),1);
   document.getElementById('title').textContent=MN[f.getMonth()]+' '+f.getFullYear();
   let s=mon(f),h=DN.map(x=>`<div class="mh">${x}</div>`).join('');
   for(let i=0;i<42;i++){const d=addD(s,i),ev=evOn(d);
-    h+=`<button class="mc${d.getMonth()!==f.getMonth()?' out':''}${key(d)===key(today)?' now':''}" data-k="${key(d)}"><b>${d.getDate()}</b><span class="dots">${ev.map(r=>`<span class="dot" style="--c:${r[1]<0?'var(--acc)':P[r[1]].c}"></span>`).join('')}</span></button>`}
+    h+=`<button class="mc${d.getMonth()!==f.getMonth()?' out':''}${key(d)===key(today)?' now':''}" data-k="${key(d)}"><b>${d.getDate()}</b><span class="dots">${ev.map(r=>`<span class="dot" style="--c:${quiet(r)?'#cfd6d3':r[1]<0?'var(--acc)':P[r[1]].c}"></span>`).join('')}</span></button>`}
   document.getElementById('month').innerHTML=h;
 }
 function draw(){
@@ -385,7 +411,7 @@ function openDay(d){
   const i=wd(d),ev=evOn(d);
   document.getElementById('dbody').innerHTML=`<h3>${DL[i]}, ${d.getDate()}. ${MG[d.getMonth()]}</h3><p class="sub">Essensplan aus Google Sheets (Beispiel)</p>
   <div class="mbig"><div><small>Mittag ${avgS(MENU[i][0])}</small><b>${lbl(MENU[i][0])}</b></div><div><small>Abend ${avgS(MENU[i][1])}</small><b>${lbl(MENU[i][1])}</b></div></div>
-  <div class="dl">${ev.length?ev.map(r=>`<div class="ev${r[1]<0?' fam':''}" style="--c:${r[1]<0?'var(--acc)':P[r[1]].c}"><small>${r[2]} · ${r.g&&!r.g.sel?'Ohne Zuordnung':r[1]<0?'Ganze Familie':P[r[1]].n}</small>${lbl(r[3])}</div>`).join(''):'<p class="sub">Keine Termine</p>'}</div>
+  <div class="dl">${ev.length?ev.map(r=>`<div class="${evCls(r)}" style="--c:${r[1]<0?'var(--acc)':P[r[1]].c}"><small>${r[2]} · ${r.g&&!r.g.sel?'Ohne Zuordnung':r[1]<0?'Ganze Familie':P[r[1]].n}</small>${lbl(r[3])}</div>`).join(''):'<p class="sub">Keine Termine</p>'}</div>
   <button class="close" id="cls">Schließen</button>`;
   const dl=document.getElementById('dlg');dl.showModal();document.getElementById('cls').onclick=()=>dl.close();
 }
@@ -422,7 +448,7 @@ document.getElementById('sform').addEventListener('submit',e=>{e.preventDefault(
 function drawAgenda(){
   let h='';for(let i=0;i<7;i++){const d=addD(ref,i),ev=evOn(d),t=key(d)===key(today);
     h+=`<div class="ag${t?' agt':''}"${t?' id="agToday"':''}><button class="agh" data-d="${i}"><b>${DN[i]} ${d.getDate()}.${t?' · Heute':''}</b><span>${ic(MENU[i][0])} ${esc(MENU[i][0])} ${avg(MENU[i][0])?'★ '+avg(MENU[i][0]).toFixed(1).replace('.',','):''}</span></button>
-    <div class="agl">${ev.length?ev.map(r=>{const c=r[1]<0?'var(--acc)':P[r[1]].c;return `<button class="ev${r[1]<0?' fam':''}" style="--c:${c}" data-ev="${r.id}" data-dk="${key(d)}"><small>${r[2]} · ${r.g&&!r.g.sel?'Ohne Zuordnung':r[1]<0?'Ganze Familie':P[r[1]].e+' '+P[r[1]].n}</small>${lbl(r[3])}</button>`}).join(''):'<span class="agn">Keine Termine</span>'}</div></div>`}
+    <div class="agl">${ev.length?ev.map(r=>{const c=r[1]<0?'var(--acc)':P[r[1]].c;return `<button class="${evCls(r)}" style="--c:${c}" data-ev="${r.id}" data-dk="${key(d)}"><small>${r[2]} · ${r.g&&!r.g.sel?'Ohne Zuordnung':r[1]<0?'Ganze Familie':P[r[1]].e+' '+P[r[1]].n}</small>${lbl(r[3])}</button>`}).join(''):'<span class="agn">Keine Termine</span>'}</div></div>`}
   document.getElementById('agenda').innerHTML=h}
 document.getElementById('agenda').addEventListener('click',e=>{const v=e.target.closest('[data-ev]');if(v){openEv(v.dataset.ev,v.dataset.dk);return}const b=e.target.closest('[data-d]');if(b)openDay(addD(ref,+b.dataset.d))});
 document.getElementById('who').innerHTML=P.map((p,i)=>`<button data-who="${i}" style="--c:${p.c}"><span>${p.e}</span>${p.n}</button>`).join('');
@@ -506,8 +532,8 @@ async function gLoad(st,en){gLoading=true;
           const sd=allday?dt(e.start.date):new Date(e.start.dateTime),ed=allday?dt(e.end.date):new Date(e.end.dateTime);
           const tm=allday?'ganztags':pad(sd.getHours())+':'+pad(sd.getMinutes());
           const days=allday?Math.max(1,Math.round((ed-sd)/864e5)):1;
-          const full=e.summary||'(ohne Titel)',rs=who<0?resolve(full,parseTag((tags[sid(e)]||{}).fpWho)):{sel:[who],title:full},tg=Array.isArray(rs.sel)?rs.sel:[-1];
-          for(let k=0;k<days;k++)for(const w of tg){const dd=addD(sd,k),x=[wd(dd),w,tm,rs.title,key(dd)];
+          const full=e.summary||'(ohne Titel)',rs=who<0?resolve(full,parseTag((tags[sid(e)]||{}).fpWho)):{sel:[who],title:full},quietAll=who<0&&!rs.sel&&isQuiet(tm,full)&&(rs.sel='all'),tg=Array.isArray(rs.sel)?rs.sel:[-1];
+          for(let k=0;k<days;k++)for(const w of tg){const dd=addD(sd,k),x=[wd(dd),w,tm,isQuiet(tm,full)?full:rs.title,key(dd)];
             x.id='g'+out.length;x.g={cal:cid,calName:cal?cal.n:'',ev:e.id,sid:sid(e),allday,dur:ed-sd,rec:!!e.recurringEventId,canEdit:cal?['owner','writer'].includes(cal.role):false,fam:who<0,full,sel:rs.sel,k,sd:dd};out.push(x)}}}
     GEV=out;gRange=[st,en,Date.now()];gStatus('✓ Google',true);draw()}
   catch(err){gErr(err)}finally{gLoading=false}}
@@ -580,7 +606,10 @@ setInterval(()=>{if(gOn&&gTok&&Date.now()<gExp){gRange=null;draw()}},5*60000);
 
 // Uhr und Nachtmodus
 const pad=n=>String(n).padStart(2,'0');
-function tick(){const d=new Date(),t=pad(d.getHours())+':'+pad(d.getMinutes());
+function tick(){const d=new Date();
+  if(key(d)!==key(today)){const cur=key(mon(ref))===key(mon(today));today.setTime(d.getTime()); // neuer Tag: „Heute“ mitnehmen
+    if(cur)ref=view==='w'?mon(today):new Date(today.getFullYear(),today.getMonth(),1);draw()}
+  const t=pad(d.getHours())+':'+pad(d.getMinutes());
   document.getElementById('clock').textContent=t;document.getElementById('nclock').textContent=t;
   document.getElementById('today').textContent=`${DL[wd(d)]}, ${d.getDate()}. ${MG[d.getMonth()]}`;
   const nx=addD(d,1),ev=evOn(nx);document.getElementById('nlist').textContent='Morgen: '+(ev.length?ev.map(r=>r[2]+' '+r[3]).join(' · '):'nichts geplant');
@@ -661,7 +690,7 @@ function drawMe(){
   const m=document.getElementById('me');m.style.setProperty('--c',p.c);
   m.innerHTML=`<div class="mehead"><span class="meav">${p.e}</span><h2>Hallo, ${esc(p.n)}!</h2><button class="back" id="back">Zurück</button>
   <div class="prog"><span id="pn">${n} von ${all.length} erledigt</span><div class="track"><div class="fill" id="pf" style="width:${all.length?n/all.length*100:0}%"></div></div></div></div>
-  <div class="mebody"><div>${PET[meP]?`<div id="pet">${petCard(meP)}</div>`:''}<h3>Heute</h3>${ev.length?ev.map(r=>`<div class="ev${r[1]<0?' fam':''}" style="--c:${r[1]<0?'var(--acc)':p.c}"><small>${r[2]}</small>${lbl(r[3])}</div>`).join(''):'<p style="color:var(--mute)">Heute keine Termine</p>'}
+  <div class="mebody"><div>${PET[meP]?`<div id="pet">${petCard(meP)}</div>`:''}<h3>Heute</h3>${ev.length?ev.map(r=>`<div class="${evCls(r)}" style="--c:${r[1]<0?'var(--acc)':p.c}"><small>${r[2]}</small>${lbl(r[3])}</div>`).join(''):'<p style="color:var(--mute)">Heute keine Termine</p>'}
   ${mealBlock()}${addForm()}</div>
   <div><h3>Meine Aufgaben</h3>${grp.filter(g=>g[1].length).map(([k,l])=>`<div class="grp"><h4>${L[k]}</h4>${l.map(([id,t])=>`<button class="big it${done.has(id)?' done':''}" data-m="${id}"><span class="box">${done.has(id)?'✓':''}</span><span class="tx">${lbl(t[0])}</span></button>`).join('')}</div>`).join('')||'<p style="color:var(--mute)">Keine Aufgaben</p>'}${meP<2?`<h3 style="margin-top:18px">Protokoll</h3><ul class="log" id="log">${logHtml()}</ul>${mlogBlock()}`:''}</div></div>`;
   document.getElementById('back').onclick=()=>{m.classList.remove('on');draw()};
@@ -818,6 +847,45 @@ function logHtml(){return LOG.length?LOG.map(l=>`<li><span class="lt">${l.t}</sp
   document.getElementById(nx?'next':'prev').click();
   if(!still)for(const id of ['grid','month','agenda'])document.getElementById(id).animate([{transform:`translateX(${nx?70:-70}px)`,opacity:.2},{transform:'none',opacity:1}],{duration:240,easing:'ease-out'})});
  cal.addEventListener('click',e=>{if(e.isTrusted&&Date.now()-block<350){e.stopPropagation();e.preventDefault()}},true)}
+
+// ===== Wetter (Open-Meteo, ohne Konto und ohne Standortabfrage) =====
+const HOME={n:'Crailsheim',r:'Baden-Württemberg',la:49.13444,lo:10.07193};
+let towns=[];try{towns=JSON.parse(localStorage.getItem('fp_towns')||'[]')}catch(e){}
+const saveTowns=()=>{try{localStorage.setItem('fp_towns',JSON.stringify(towns))}catch(e){}};
+const WMO=[[[0],'☀️','Klar'],[[1],'🌤️','Meist sonnig'],[[2],'⛅','Teils bewölkt'],[[3],'☁️','Bedeckt'],[[45,48],'🌫️','Nebel'],[[51,53,55],'🌦️','Nieselregen'],[[56,57,66,67],'🌧️','Gefrierender Regen'],[[61],'🌦️','Leichter Regen'],[[63],'🌧️','Regen'],[[65],'🌧️','Starker Regen'],[[71],'🌨️','Leichter Schneefall'],[[73],'🌨️','Schneefall'],[[75],'❄️','Starker Schneefall'],[[77],'🌨️','Schneegriesel'],[[80,81],'🌦️','Regenschauer'],[[82],'🌧️','Starke Schauer'],[[85,86],'🌨️','Schneeschauer'],[[95],'⛈️','Gewitter'],[[96,99],'⛈️','Gewitter mit Hagel']];
+const wmo=(c,night)=>{const f=WMO.find(x=>x[0].includes(c))||[0,'🌡️','–'];return [night&&c<=1?'🌙':f[1],f[2]]};
+const wCache={},wKey=o=>o.la+','+o.lo,W_AGE=30*60000,deg=x=>x==null?'–':Math.round(x)+'°';
+async function getW(o,fresh){const k=wKey(o),c=wCache[k];if(c&&!fresh&&Date.now()-c.at<W_AGE)return c;
+  const r=await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${o.la}&longitude=${o.lo}&current=temperature_2m,weather_code,is_day&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto&forecast_days=7`,{signal:AbortSignal.timeout(15000)});
+  if(!r.ok)throw new Error('HTTP '+r.status);const j=await r.json();if(!j.current||!j.daily)throw new Error('keine Daten');return wCache[k]={at:Date.now(),j}}
+const wxb=document.getElementById('wx');
+async function drawWx(){try{const {j}=await getW(HOME),[e,t]=wmo(j.current.weather_code,!j.current.is_day);wxb.innerHTML=`<i aria-hidden="true">${e}</i>${deg(j.current.temperature_2m)}<span> · ${t}</span>`}
+  catch(e){const c=wCache[wKey(HOME)];if(!c||Date.now()-c.at>3*36e5)wxb.textContent='Wetter nicht verfügbar'}}
+let wSel=HOME;
+function wTowns(){return `<div class="chips" role="group" aria-label="Ort">${[HOME,...towns].map((o,i)=>`<button type="button" data-town="${i}" aria-pressed="${wKey(o)===wKey(wSel)}" style="--c:var(--acc)">${esc(o.n)}</button>`).join('')}<button type="button" data-town="add" style="--c:var(--mute)">+ Ort</button></div>`}
+async function openWx(o){wSel=o;const own=towns.some(x=>wKey(x)===wKey(o));
+  dlgOpen(`<div class="addf" id="wxd"><h3>Wetter</h3>${wTowns()}<div id="wbody" aria-live="polite"><p class="sub">Wird geladen …</p></div>
+  ${own?`<button type="button" class="edel" id="wdel">${esc(o.n)} entfernen</button>`:''}<button type="button" class="ecan" id="ecan">Schließen</button></div>`);
+  wBind();if(own)document.getElementById('wdel').onclick=()=>{towns=towns.filter(x=>wKey(x)!==wKey(o));saveTowns();openWx(HOME)};
+  let h;try{const {j,at}=await getW(o),D=j.daily,[e,t]=wmo(j.current.weather_code,!j.current.is_day),lo=Math.min(...D.temperature_2m_min),hi=Math.max(...D.temperature_2m_max),sp=hi-lo||1,a=new Date(at);
+    h=`<div class="wnow"><i aria-hidden="true">${e}</i><b>${deg(j.current.temperature_2m)}</b><span>${t}<br>${esc(o.n)}${o.r?', '+esc(o.r):''}</span></div>
+    ${D.time.map((x,i)=>{const [y,m,d]=x.split('-').map(Number),dd=new Date(y,m-1,d),[ie,it]=wmo(D.weather_code[i]),mi=D.temperature_2m_min[i],ma=D.temperature_2m_max[i],r=D.precipitation_probability_max[i];
+      return `<div class="wd"><b>${i?DN[wd(dd)]+' '+d+'.':'Heute'}</b><i aria-hidden="true">${ie}</i><span class="t">${it}</span><span class="r">${r==null?'':'💧'+r+' %'}</span><span class="lo">${deg(mi)}</span><span class="wbar"><span style="left:${(mi-lo)/sp*100}%;right:${(hi-ma)/sp*100}%"></span></span><span class="hi">${deg(ma)}</span></div>`}).join('')}
+    <p class="sub" style="margin:8px 0 0;font-size:13px">Stand ${pad(a.getHours())}:${pad(a.getMinutes())} · Wetterdaten: <a href="https://open-meteo.com/" target="_blank" rel="noopener" style="color:inherit">Open-Meteo.com</a></p>`}
+  catch(e){h='<p class="perr">Das Wetter konnte nicht geladen werden. Bitte später nochmal versuchen.</p>'}
+  const b=document.getElementById('wbody');if(b&&wSel===o)b.innerHTML=h}
+function wBind(){const x=document.getElementById('wxd');document.getElementById('ecan').onclick=dlgClose;
+  x.addEventListener('click',e=>{const b=e.target.closest('[data-town]');if(b)b.dataset.town==='add'?addTown():openWx([HOME,...towns][+b.dataset.town])})}
+function addTown(){dlgOpen(`<form class="addf" id="wxd"><h3>Ort hinzufügen</h3><input id="wq" required minlength="2" placeholder="Stadt eingeben" aria-label="Stadt" autocomplete="off"><button class="asub" style="--c:var(--acc)">Suchen</button><div class="whit" id="whit" aria-live="polite"></div><button type="button" class="ecan" id="ecan">Zurück</button></form>`);
+  const f=document.getElementById('wxd'),out=document.getElementById('whit');let hits=[];document.getElementById('ecan').onclick=()=>openWx(HOME);document.getElementById('wq').focus();
+  f.addEventListener('submit',async e=>{e.preventDefault();const q=document.getElementById('wq').value.trim();if(q.length<2)return;out.innerHTML='<p class="sub">Suche …</p>';
+    try{const r=await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=6&language=de&format=json`,{signal:AbortSignal.timeout(15000)});if(!r.ok)throw 0;
+      hits=((await r.json()).results||[]).map(x=>({n:x.name,r:[x.admin1,x.country].filter(Boolean).join(', '),la:x.latitude,lo:x.longitude}));
+      out.innerHTML=hits.length?hits.map((x,i)=>`<button type="button" data-hit="${i}">${esc(x.n)} <small>${esc(x.r)}</small></button>`).join(''):'<p class="sub">Kein Ort gefunden</p>'}
+    catch(err){out.innerHTML='<p class="perr">Suche gerade nicht möglich</p>'}});
+  out.addEventListener('click',e=>{const b=e.target.closest('[data-hit]');if(!b)return;const o=hits[+b.dataset.hit];let ex=[HOME,...towns].find(x=>wKey(x)===wKey(o));if(!ex){towns.push(o);saveTowns();ex=o}openWx(ex)})}
+wxb.onclick=()=>{openWx(HOME);drawWx()};
+drawWx();setInterval(drawWx,2*60000);addEventListener('online',drawWx);
 
 // Bildschirm anlassen, solange der Planer auf dem Tablet sichtbar ist
 let wl=null;

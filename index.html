@@ -7,7 +7,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <meta name="theme-color" content="#0f7a64">
-<meta name="claude:search" content="Klickbarer Prototyp eines Familienplaners für ein 16-Zoll-Wandtablet. Wochenansicht mit eigener Spalte für jedes der fünf Familienmitglieder, Essensplan für Mittag- und Abendessen, Aufgaben (täglich, wöchentlich, einmalig) und Einkaufsliste. Ähnlich wie digitale Familienkalender à la Skylight oder Dæly, mit Nachtmodus und durchgehenden Zeilen für Familientermine, bunten Symbolen und einer persönlichen Ansicht pro Person mit Konfetti beim Abhaken, PIN-Schutz pro Person, Termine direkt am Tablet eintragen Essensbewertungen mit Sternen und Protokoll für die Eltern. Auf dem Handy als Wochenliste mit Tabs unten. Mit Wettervorhersage für die Woche.">
+<meta name="claude:search" content="Klickbarer Prototyp eines Familienplaners für ein 16-Zoll-Wandtablet. Wochenansicht mit eigener Spalte für jedes der fünf Familienmitglieder, Essensplan für Mittag- und Abendessen, Aufgaben (täglich, wöchentlich, einmalig) und Einkaufsliste. Ähnlich wie digitale Familienkalender à la Skylight oder Dæly, mit Nachtmodus und durchgehenden Zeilen für Familientermine, bunten Symbolen und einer persönlichen Ansicht pro Person mit Konfetti beim Abhaken, PIN-Schutz pro Person, Termine direkt am Tablet eintragen Essensbewertungen mit Sternen und Protokoll für die Eltern. Auf dem Handy als Wochenliste mit Tabs unten. Mit Wettervorhersage, Foto-Diashow und automatischem Nachtbild.">
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet">
@@ -176,10 +176,16 @@ dialog::backdrop{background:rgba(5,15,12,.55)}
 .mbig b{display:block;font-size:20px;line-height:1.2}
 .dl{display:flex;flex-direction:column;gap:6px}
 .close{margin-top:16px;width:100%;min-height:48px;border-radius:12px;background:var(--ink);color:var(--pane);font-weight:800}
-#night{position:fixed;inset:0;background:#05090a;color:#cfe0da;display:none;flex-direction:column;align-items:center;justify-content:center;gap:18px;text-align:center;z-index:5}
+#night{position:fixed;inset:0;background:#000;color:#6f7f79;display:none;flex-direction:column;align-items:center;justify-content:center;gap:18px;text-align:center;z-index:5}
 #nclock{font-size:clamp(80px,16vw,200px);font-weight:800;line-height:1;letter-spacing:-.03em}
-#nlist{font-size:20px;color:#8ea39c}
-#night button{min-height:48px;padding:0 22px;border-radius:999px;border:1px solid #2d3b37;color:#cfe0da}
+#nlist{font-size:20px;color:#55635e}
+#night button{min-height:48px;padding:0 22px;border-radius:999px;border:1px solid #1c2523;color:#55635e}
+#show{position:fixed;inset:0;z-index:6;background:#000;display:none;overflow:hidden;color:#fff}#show.on{display:block}
+#show .sl{position:absolute;inset:0;opacity:0;transition:opacity 1.4s;background-size:100% 100%}#show .sl.in{opacity:1}
+#show img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}#show img.cov{object-fit:cover}
+.sinfo{position:absolute;left:0;right:0;bottom:0;padding:90px 32px 24px;background:linear-gradient(transparent,rgba(0,0,0,.68));display:flex;align-items:flex-end;gap:32px}
+.sinfo b{font-size:72px;font-weight:800;line-height:1;letter-spacing:-.02em}.sinfo p{margin:4px 0 0;font-size:20px;font-weight:600}
+.sinfo ul{margin-left:auto;align-items:flex-end;font-size:18px;font-weight:600;max-width:55%}.sinfo li{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
 </style>
 <style>
 .ic{margin-right:4px;font-style:normal}
@@ -290,6 +296,7 @@ button.hd:hover{background:color-mix(in srgb,var(--c) 10%,transparent)}
 <div class="pad"><button data-k="1">1</button><button data-k="2">2</button><button data-k="3">3</button><button data-k="4">4</button><button data-k="5">5</button><button data-k="6">6</button><button data-k="7">7</button><button data-k="8">8</button><button data-k="9">9</button><button data-k="x" style="font-size:16px">Abbrechen</button><button data-k="0">0</button><button data-k="<" aria-label="Löschen">⌫</button></div>
 </div></div>
 <dialog id="dlg"><div class="dlg" id="dbody"></div></dialog>
+<div id="show" aria-label="Diashow, zum Beenden antippen"><div class="sl"><img alt=""></div><div class="sl"><img alt=""></div><div class="sinfo"><div><b id="sclock"></b><p id="sdate"></p></div><ul id="sev"></ul></div></div>
 <div id="night"><div id="nclock"></div><div id="nlist"></div><button id="wake">Zum Öffnen antippen</button></div>
 
 <style>
@@ -481,6 +488,10 @@ const isPhone=matchMedia('(max-width:700px)');
 // Berechtigungen: nur Termine lesen/schreiben + Kalenderliste lesen – kein Zugriff auf Mail, Kontakte, Drive.
 const G_CLIENT='512921803036-epfqs7f6umucrblm6uvj86b75287163f.apps.googleusercontent.com';
 const G_SCOPE='https://www.googleapis.com/auth/calendar.events https://www.googleapis.com/auth/calendar.calendarlist.readonly';
+// Nur-Lesen auf Google Drive: wird erst angefragt, wenn Eltern die Diashow einrichten
+const G_DRIVE='https://www.googleapis.com/auth/drive.readonly';
+let gDrive=false,wantDrive=false;try{wantDrive=localStorage.getItem('fp_drive')==='1'}catch(e){}
+const gReq=o=>gClient.requestAccessToken({...o,scope:G_SCOPE+(wantDrive?' '+G_DRIVE:'')});
 let gTok=null,gExp=0,gClient=null,gCals=[],gRange=null,gLoading=false,gPending=null;
 const SLOTS=[[-1,'Familie (alle)'],[0,'Papa'],[1,'Mama'],[2,'Kind 1'],[3,'Kind 2'],[4,'Kind 3']];
 const gMapOk=()=>Object.values(gMap).some(Boolean);
@@ -518,9 +529,9 @@ function gErr(err){gStatus('Google: Fehler',false);const n=document.getElementBy
 function gInit(){if(gClient)return true;
   if(!(window.google&&google.accounts&&google.accounts.oauth2)){gErr(location.hostname.endsWith('github.io')?'Google-Anmeldung lädt noch – bitte gleich nochmal tippen':'Google-Anmeldung funktioniert nur unter real-badmf.github.io');return false}
   gClient=google.accounts.oauth2.initTokenClient({client_id:G_CLIENT,scope:G_SCOPE,callback:r=>{
-    if(r.error){gErr(r.error);return}gTok=r.access_token;gExp=Date.now()+(r.expires_in-60)*1000;
-    try{localStorage.setItem('fp_gwas','1')}catch(e){}gAfterLogin()}});return true}
-function gLogin(silent){if(!gInit())return;gClient.requestAccessToken({prompt:silent?'':'select_account'})}
+    if(r.error){gErr(r.error);return}gTok=r.access_token;gDrive=(r.scope||'').includes(G_DRIVE);gExp=Date.now()+(r.expires_in-60)*1000;
+    try{localStorage.setItem('fp_gwas','1')}catch(e){}gAfterLogin();if(gPending){const f=gPending;gPending=null;f()}else syncPhotos()}});return true}
+function gLogin(silent){if(!gInit())return;gReq({prompt:silent?'':'select_account'})}
 async function gApi(path,opt={}){
   if(!gTok||Date.now()>gExp){gStatus('Google: bitte antippen',false);throw new Error('Anmeldung abgelaufen – einmal auf den Bildschirm tippen')}
   const r=await fetch('https://www.googleapis.com/calendar/v3/'+path,{...opt,headers:{Authorization:'Bearer '+gTok,'Content-Type':'application/json',...(opt.headers||{})}});
@@ -606,18 +617,18 @@ function openGSettings(first,actor){
   <h3 style="margin-top:10px;font-size:20px">Stichwörter</h3><p class="sub" style="margin:0 0 6px">Kommt ein Stichwort im Titel vor, wird der Termin automatisch zugeordnet, z. B. „Fußball“. Mehrere mit Komma trennen.</p>
   ${[0,1,2,3,4,-1].map(i=>`<label class="gsl"><span>${i<0?'👪 Alle':P[i].e+' '+esc(P[i].n)}</span><input data-rul="${i}" value="${esc(gRul[i]||'')}" placeholder="${i<0?'z. B. Urlaub, Ferien':'z. B. Fußball, Training'}"></label>`).join('')}
   <button class="asub" style="--c:var(--acc)">Speichern</button>
-  ${first?'':'<button type="button" class="ecan" id="gpin">PINs ändern</button>'}
+  ${first?'':'<button type="button" class="ecan" id="gpin">PINs ändern</button><button type="button" class="ecan" id="gfoto">Diashow mit Fotos</button>'}
   <div class="arow"><button type="button" class="edel" id="gout">Abmelden</button><button type="button" class="ecan" id="ecan">Abbrechen</button></div></form>`);
   document.getElementById('ecan').onclick=dlgClose;
-  if(!first)document.getElementById('gpin').onclick=()=>openPins(actor);
-  document.getElementById('gout').onclick=()=>{if(gTok&&window.google)google.accounts.oauth2.revoke(gTok,()=>{});gTok=null;gOn=false;GEV=[];try{localStorage.removeItem('fp_gwas')}catch(e){}gStatus('Mit Google verbinden',false);document.getElementById('note').textContent='Beispieldaten. Nach „Mit Google verbinden“ werden die echten Kalender angezeigt.';dlgClose();draw()};
+  if(!first){document.getElementById('gpin').onclick=()=>openPins(actor);document.getElementById('gfoto').onclick=openPhotos}
+  document.getElementById('gout').onclick=()=>{if(gTok&&window.google)google.accounts.oauth2.revoke(gTok,()=>{});gTok=null;gOn=false;GEV=[];photosOff();try{localStorage.removeItem('fp_gwas')}catch(e){}gStatus('Mit Google verbinden',false);document.getElementById('note').textContent='Beispieldaten. Nach „Mit Google verbinden“ werden die echten Kalender angezeigt.';dlgClose();draw()};
   document.getElementById('gsf').addEventListener('submit',e=>{e.preventDefault();gMap={};e.target.querySelectorAll('[data-slot]').forEach(s=>{if(s.value)gMap[s.dataset.slot]=s.value});gAli={};e.target.querySelectorAll('[data-ali]').forEach(x=>{if(x.value.trim())gAli[x.dataset.ali]=x.value.trim()});gRul={};e.target.querySelectorAll('[data-rul]').forEach(x=>{if(x.value.trim())gRul[x.dataset.rul]=x.value.trim()});try{localStorage.setItem('fp_alias',JSON.stringify(gAli));localStorage.setItem('fp_rules',JSON.stringify(gRul))}catch(err){}applyNames();drawTasks();
     try{localStorage.setItem('fp_calmap',JSON.stringify(gMap))}catch(e){}dlgClose();
     if(Object.keys(gMap).length){gOn=true;gRange=null;gStatus('✓ Google',true);document.getElementById('note').textContent='Echte Daten aus Google Kalender. Aufgaben, Menü und Einkauf noch Beispieldaten.';draw()}})}
 gbtn.onclick=()=>{if(!gTok||Date.now()>gExp){gLogin(!!gMapOk());return}askPin([0,1],'Einstellungen: nur Eltern',a=>openGSettings(false,a))};
 // abgelaufene Anmeldung beim nächsten Antippen still erneuern (braucht eine Berührung, sonst blockiert der Browser das Fenster)
 document.addEventListener('pointerdown',e=>{if(e.target.closest('#gbtn'))return;let was=false;try{was=localStorage.getItem('fp_gwas')==='1'}catch(e){}
-  if(was&&(!gTok||Date.now()>gExp)&&gInit())gClient.requestAccessToken({prompt:''})},{capture:true});
+  if(was&&(!gTok||Date.now()>gExp)&&gInit())gReq({prompt:''})},{capture:true});
 setInterval(()=>{if(gOn&&gTok&&Date.now()<gExp){gRange=null;draw()}},5*60000);
 
 // Uhr und Nachtmodus
@@ -631,8 +642,10 @@ function tick(){const d=new Date();
   const nx=addD(d,1),ev=evOn(nx);document.getElementById('nlist').textContent='Morgen: '+(ev.length?ev.map(r=>r[2]+' '+r[3]).join(' · '):'nichts geplant');
 }
 const night=document.getElementById('night'),mF=document.getElementById('mFam'),mN=document.getElementById('mNight');
-mN.onclick=()=>{night.style.display='flex';mN.ariaPressed='true';mF.ariaPressed='false'};
-const wake=()=>{night.style.display='none';mF.ariaPressed='true';mN.ariaPressed='false'};
+let nightOn=false,nightAuto=false;
+const goNight=auto=>{nightOn=true;nightAuto=auto;night.style.display='flex';mN.ariaPressed='true';mF.ariaPressed='false'};
+mN.onclick=()=>goNight(false);
+const wake=()=>{nightOn=false;night.style.display='none';mF.ariaPressed='true';mN.ariaPressed='false'};
 night.onclick=wake;mF.onclick=wake;
 
 
@@ -902,6 +915,74 @@ function addTown(){dlgOpen(`<form class="addf" id="wxd"><h3>Ort hinzufügen</h3>
   out.addEventListener('click',e=>{const b=e.target.closest('[data-hit]');if(!b)return;const o=hits[+b.dataset.hit];let ex=[HOME,...towns].find(x=>wKey(x)===wKey(o));if(!ex){towns.push(o);saveTowns();ex=o}openWx(ex)})}
 wxb.onclick=()=>{openWx(HOME);drawWx()};
 drawWx();setInterval(drawWx,2*60000);addEventListener('online',drawWx);
+
+// ===== Diashow: Fotos aus einem Google-Drive-Ordner =====
+// Die Fotos werden verkleinert nur auf diesem Gerät zwischengespeichert, damit die Diashow auch bei abgelaufener Anmeldung läuft.
+const PH_MAX=300;let phDir=null,phBusy=false,phMsg='',phIds=[];try{phDir=JSON.parse(localStorage.getItem('fp_photodir')||'null')}catch(e){}
+const pdb=new Promise((ok,no)=>{const r=indexedDB.open('fp_photos',1);r.onupgradeneeded=()=>r.result.createObjectStore('p',{keyPath:'id'});r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});pdb.catch(()=>{});
+const pdo=async(mode,f)=>{const db=await pdb;return new Promise((ok,no)=>{const t=db.transaction('p',mode),r=f(t.objectStore('p'));t.oncomplete=()=>ok(r&&r.result);t.onerror=t.onabort=()=>no(t.error)})};
+const phLoad=async()=>{try{phIds=(await pdo('readonly',o=>o.getAll())).filter(x=>!x.bad).map(x=>x.id)}catch(e){phIds=[]}};phLoad();
+async function dApi(path,raw){const r=await fetch('https://www.googleapis.com/drive/v3/'+path,{headers:{Authorization:'Bearer '+gTok}});
+  if(r.ok)return raw?r.blob():r.json();const j=await r.json().catch(()=>({})),m=(j.error&&j.error.message)||'HTTP '+r.status;
+  throw new Error(/has not been used|is disabled|accessNotConfigured/i.test(m+JSON.stringify(j))?'Die Google Drive API ist im Google-Cloud-Projekt noch nicht aktiviert.':m)}
+async function shrink(blob){const b=await createImageBitmap(blob),k=Math.min(1,1920/Math.max(b.width,b.height)),mk=(w,h)=>{const c=document.createElement('canvas');c.width=Math.max(1,Math.round(w));c.height=Math.max(1,Math.round(h));c.getContext('2d').drawImage(b,0,0,c.width,c.height);return c};
+  const big=mk(b.width*k,b.height*k),out=await new Promise(ok=>big.toBlob(ok,'image/jpeg',.85)),bg=mk(12,8).toDataURL('image/jpeg',.7),ar=b.width/b.height;b.close();if(!out)throw new Error('Bild');return {blob:out,bg,ar}}
+async function syncPhotos(){if(phBusy||!phDir||!gDrive||!gTok||Date.now()>gExp||isPhone.matches)return;phBusy=true;const dir=phDir.id;
+  try{const q=encodeURIComponent(`'${dir}' in parents and mimeType contains 'image/' and trashed=false`);
+    const l=((await dApi(`files?q=${q}&orderBy=createdTime%20desc&pageSize=${PH_MAX}&fields=files(id,mimeType,modifiedTime)`)).files||[]).map(f=>({...f,id:f.id}));
+    const have=await pdo('readonly',o=>o.getAll()),old=new Map(have.map(x=>[x.id,x])),want=new Set(l.map(f=>f.id));
+    for(const x of have)if(!want.has(x.id))await pdo('readwrite',o=>o.delete(x.id));
+    let n=0;for(const f of l){n++;const c=old.get(f.id);if(c&&c.m===f.modifiedTime)continue;if(Date.now()>gExp||!phDir||phDir.id!==dir)break;phSay(`Foto ${n} von ${l.length} wird geladen …`);
+      let rec;const raw=await dApi(`files/${f.id}?alt=media`,true);try{rec={id:f.id,m:f.modifiedTime,...await shrink(raw)}}catch(e){rec={id:f.id,m:f.modifiedTime,bad:true}}
+      await pdo('readwrite',o=>o.put(rec));if(!rec.bad&&!phIds.includes(f.id))phIds.push(f.id)}
+    if(!phDir||phDir.id!==dir){await pdo('readwrite',o=>o.clear())}
+    await phLoad();const bad=(await pdo('readonly',o=>o.getAll())).filter(x=>x.bad).length;
+    phSay(l.length?`${phIds.length} Fotos bereit${bad?`, ${bad} übersprungen (Format nicht lesbar, z. B. HEIC)`:''}.`:'In diesem Ordner sind noch keine Fotos.')}
+  catch(e){phSay('Fehler: '+(e.message||e))}finally{phBusy=false}}
+function phSay(t){phMsg=t;const e=document.getElementById('phmsg');if(e)e.textContent=t}
+function photosOff(){phDir=null;phIds=[];wantDrive=false;gDrive=false;phMsg='';try{localStorage.removeItem('fp_photodir');localStorage.removeItem('fp_drive')}catch(e){}pdo('readwrite',o=>o.clear()).catch(()=>{})}
+async function openPhotos(){
+  dlgOpen(`<form class="addf" id="phf"><h3>Diashow mit Fotos</h3><p class="sub" style="margin:0">Nach 2 Minuten ohne Berührung zeigt das Tablet Fotos aus einem Google-Drive-Ordner. Der Ordner muss für dieses Konto freigegeben sein.</p>
+  <div id="phb" class="addf"></div><p class="sub" id="phmsg" style="margin:0" aria-live="polite">${esc(phMsg)}</p>
+  ${phDir?'<button type="button" class="edel" id="phoff">Diashow ausschalten, Fotos löschen</button>':''}<button type="button" class="ecan" id="ecan">Schließen</button></form>`);
+  document.getElementById('ecan').onclick=dlgClose;if(phDir)document.getElementById('phoff').onclick=()=>{photosOff();dlgClose()};
+  const b=document.getElementById('phb');
+  if(!gDrive||!gTok||Date.now()>gExp){b.innerHTML='<button type="button" class="asub" id="phc" style="--c:var(--acc)">Google Drive verbinden (nur lesen)</button>';
+    document.getElementById('phc').onclick=()=>{if(!gInit())return;wantDrive=true;try{localStorage.setItem('fp_drive','1')}catch(e){}gPending=()=>{if(!gDrive){phMsg='Der Zugriff auf Google Drive wurde nicht erlaubt.';wantDrive=false;try{localStorage.removeItem('fp_drive')}catch(e){}}openPhotos()};gReq({prompt:''})};return}
+  phSay('Ordner werden gesucht …');
+  try{const q=encodeURIComponent("mimeType='application/vnd.google-apps.folder' and trashed=false"),l=(await dApi(`files?q=${q}&orderBy=name&pageSize=200&fields=files(id,name)`)).files||[];if(!document.getElementById('phb'))return;
+    if(!l.length){phSay('Kein Ordner gefunden. Bitte zuerst einen Drive-Ordner für dieses Konto freigeben.');return}
+    b.innerHTML=`<label class="gsl"><span>📁 Ordner</span><select id="phs">${l.map(f=>`<option value="${esc(f.id)}"${phDir&&phDir.id===f.id?' selected':''}>${esc(f.name)}</option>`).join('')}</select></label><button class="asub" style="--c:var(--acc)">Speichern und Fotos laden</button>`;
+    phSay(phDir?`${phIds.length} Fotos bereit.`:'');
+    document.getElementById('phf').onsubmit=e=>{e.preventDefault();const x=l.find(f=>f.id===document.getElementById('phs').value);phDir={id:x.id,n:x.name};try{localStorage.setItem('fp_photodir',JSON.stringify(phDir))}catch(err){}if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();phSay('Fotos werden geladen …');syncPhotos()}}
+  catch(e){phSay('Fehler: '+(e.message||e))}}
+setInterval(syncPhotos,30*60000);
+
+// Ablauf: 2 min ohne Berührung → tagsüber Diashow, 22–6 Uhr Nachtbild. Antippen führt immer zum Kalender.
+const IDLE=2*60000,SLIDE=12000,isNightT=()=>{const h=new Date().getHours();return h>=22||h<6};
+const showEl=document.getElementById('show');let lastT=Date.now(),showOn=false,slT=0,slI=0,slQ=[],slUrl=[];
+['pointerdown','keydown','input','touchmove'].forEach(t=>document.addEventListener(t,()=>lastT=Date.now(),{capture:true,passive:true}));
+function tidy(){dlgClose();closePin();meEl.classList.remove('on');const r=view==='w'?mon(today):new Date(today.getFullYear(),today.getMonth(),1);if(key(r)!==key(ref)){ref=r;draw()}}
+function showInfo(){const d=new Date();document.getElementById('sclock').textContent=pad(d.getHours())+':'+pad(d.getMinutes());
+  const w=wCache[wKey(HOME)];document.getElementById('sdate').textContent=`${DL[wd(d)]}, ${d.getDate()}. ${MG[d.getMonth()]}${w?' · '+wmo(w.j.current.weather_code,!w.j.current.is_day)[0]+' '+deg(w.j.current.temperature_2m):''}`;
+  const now=pad(d.getHours())+':'+pad(d.getMinutes()),seen=new Set(),ev=gOn?evOn(d).filter(r=>(r[2]==='ganztags'||r[2]>=now)&&!seen.has(r.g?r.g.ev:r.id)&&seen.add(r.g?r.g.ev:r.id)).slice(0,3):[];
+  document.getElementById('sev').innerHTML=ev.map(r=>`<li>${r[2]==='ganztags'?'':r[2]+' '}${lbl(r[3])}</li>`).join('')}
+async function slide(){clearTimeout(slT);if(!showOn)return;
+  if(!phIds.length){stopShow();return}
+  if(!slQ.length)slQ=[...phIds].sort(()=>Math.random()-.5);
+  const id=slQ.pop();let x;try{x=await pdo('readonly',o=>o.get(id))}catch(e){}
+  if(x&&x.blob&&showOn){const L=showEl.querySelectorAll('.sl'),a=L[slI^=1],im=a.querySelector('img'),u=URL.createObjectURL(x.blob);im.src=u;try{await im.decode()}catch(e){}
+    if(!showOn){URL.revokeObjectURL(u);return}
+    im.className=x.ar>1.45&&x.ar<1.8?'cov':'';a.style.backgroundImage=`url(${x.bg})`;a.classList.add('in');L[slI^1].classList.remove('in');slUrl.push(u);if(slUrl.length>2)URL.revokeObjectURL(slUrl.shift())}
+  showInfo();slT=setTimeout(slide,x&&x.blob?SLIDE:300)}
+function startShow(){tidy();showOn=true;showEl.classList.add('on');showInfo();slide()}
+function stopShow(){showOn=false;clearTimeout(slT);showEl.classList.remove('on')}
+showEl.addEventListener('click',stopShow);
+let shX=null;showEl.addEventListener('touchstart',e=>shX=e.touches[0].clientX,{passive:true});showEl.addEventListener('touchend',e=>{if(shX!==null&&Math.abs(e.changedTouches[0].clientX-shX)>30)stopShow()});
+setInterval(()=>{if(isPhone.matches||document.hidden)return;const nt=isNightT(),idle=Date.now()-lastT>IDLE;
+  if(nightOn){if(nt)nightAuto=true;else if(nightAuto)wake();return}
+  if(!idle)return;
+  if(nt){if(showOn)stopShow();tidy();goNight(true)}else if(!showOn&&phIds.length)startShow()},5000);
 
 // Bildschirm anlassen, solange der Planer auf dem Tablet sichtbar ist
 let wl=null;

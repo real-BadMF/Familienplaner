@@ -99,6 +99,7 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:12px;padding:10p
   <div class="bar">
     <button class="nav" id="prev" aria-label="Zurück">‹</button>
     <h2 id="title"></h2>
+    <button class="tbtn" id="unb" hidden></button>
     <button class="tbtn" id="now">Heute</button>
     <button class="nav" id="next" aria-label="Weiter">›</button>
   </div>
@@ -198,7 +199,7 @@ dialog::backdrop{background:rgba(5,15,12,.55)}
 .evwhen{font-size:18px;font-weight:700;margin:4px 0 16px}
 .evbtn{background:var(--c)!important;color:#fff!important}
 .addf .edel,.addf .ecan{min-height:48px;border-radius:12px;font-weight:800}
-.addf .edel{background:#fde8e4;color:#c0341a}.addf .ecan{background:var(--soft);color:var(--ink)}
+#gpin{width:100%}.addf .edel{background:#fde8e4;color:#c0341a}.addf .ecan{background:var(--soft);color:var(--ink)}
 .avg{color:#c98a00;font-weight:800;margin-left:4px}
 .rlist{display:flex;flex-direction:column;gap:6px}
 .rrow{display:flex;align-items:center;gap:8px;background:#fff6ec;border-radius:12px;padding:6px 8px}
@@ -207,6 +208,14 @@ dialog::backdrop{background:rgba(5,15,12,.55)}
 .stars button{width:40px;height:44px;font-size:28px;line-height:1;color:#d9d2c5;background:none!important}
 .stars button.on{color:#ffb400}
 .mlog .rv{display:block;font-size:13px}.mlog .rv b{margin-right:8px}
+#grid,#month,#agenda{touch-action:pan-y pinch-zoom}
+@media(min-width:701px) and (max-width:999px){#grid{touch-action:auto}}
+#unb{background:#fff1d6;color:#7a4b00}#unb[hidden]{display:none}
+.ev.un{background:#fff6e3!important;border:1px dashed #d99a1c!important;border-left:4px solid #d99a1c!important}
+.asr{border:1px solid var(--line);border-radius:14px;padding:10px;display:flex;flex-direction:column;gap:6px}.asr small{color:var(--mute)}
+.stick{position:sticky;bottom:0;background:var(--pane);padding:8px 0;display:grid;grid-template-columns:2fr 1fr;gap:8px}
+.perr{color:#c0341a;font-weight:700;margin:0;min-height:1.3em}
+@media(max-width:700px){#unb span{display:none}#unb b::before{content:'? '}}
 button.hd{text-align:left;cursor:pointer;border-radius:8px 8px 0 0}
 button.hd:hover{background:color-mix(in srgb,var(--c) 10%,transparent)}
 .cell[data-p]{cursor:pointer}
@@ -265,7 +274,7 @@ button.hd:hover{background:color-mix(in srgb,var(--c) 10%,transparent)}
 </style>
 <div id="pin" role="dialog" aria-label="PIN eingeben"><div class="pbox"><h3 id="ptitle"></h3><p id="pmsg"></p><div id="pdots"></div>
 <div class="pad"><button data-k="1">1</button><button data-k="2">2</button><button data-k="3">3</button><button data-k="4">4</button><button data-k="5">5</button><button data-k="6">6</button><button data-k="7">7</button><button data-k="8">8</button><button data-k="9">9</button><button data-k="x" style="font-size:16px">Abbrechen</button><button data-k="0">0</button><button data-k="<" aria-label="Löschen">⌫</button></div>
-<p class="phint">Beispiel-PINs: Papa 1111 · Mama 2222 · Kind 1 1234 · Kind 2 5678</p></div></div>
+</div></div>
 <dialog id="dlg"><div class="dlg" id="dbody"></div></dialog>
 <div id="night"><div id="nclock"></div><div id="nlist"></div><button id="wake">Zum Öffnen antippen</button></div>
 
@@ -341,7 +350,7 @@ const findEv=id=>(id[0]==='g'?GEV:id[0]==='r'?REG:EXTRA).find(r=>r.id===id);
 let GEV=[],gOn=false;
 const evOn=d=>gOn?GEV.filter(x=>x[4]===key(d)&&!x.del).sort((a,b)=>a[2]<b[2]?-1:1):REG.filter(r=>r[0]===wd(d)).filter(r=>!r.del).concat(EXTRA.filter(x=>x[4]===key(d)&&!x.del)).sort((a,b)=>a[2]<b[2]?-1:1);
 
-function evHtml(r,d){const c=r[1]<0?'var(--acc)':P[r[1]].c;return `<button class="ev${r[1]<0?' fam':''}" style="--c:${c}" data-ev="${r.id}" data-dk="${d?key(d):''}"><small>${r[2]}</small>${lbl(r[3])}</button>`}
+function evHtml(r,d){const c=r[1]<0?'var(--acc)':P[r[1]].c;return `<button class="ev${r[1]<0?' fam':''}${r.g&&!r.g.sel?' un':''}" style="--c:${c}" data-ev="${r.id}" data-dk="${d?key(d):''}"><small>${r[2]}</small>${lbl(r[3])}</button>`}
 
 function drawWeek(){
   const end=addD(ref,6);
@@ -370,13 +379,13 @@ function draw(){
   const g=document.getElementById('grid').parentNode,m=document.getElementById('month');
   g.style.display=view==='w'?'':'none';m.style.display=view==='m'?'grid':'none';
   if(isPhone.matches&&view==='m'){view='w';ref=mon(ref)}
-  view==='w'?drawWeek():drawMonth();drawAgenda();
+  view==='w'?drawWeek():drawMonth();drawAgenda();drawOpen();
 }
 function openDay(d){
   const i=wd(d),ev=evOn(d);
   document.getElementById('dbody').innerHTML=`<h3>${DL[i]}, ${d.getDate()}. ${MG[d.getMonth()]}</h3><p class="sub">Essensplan aus Google Sheets (Beispiel)</p>
   <div class="mbig"><div><small>Mittag ${avgS(MENU[i][0])}</small><b>${lbl(MENU[i][0])}</b></div><div><small>Abend ${avgS(MENU[i][1])}</small><b>${lbl(MENU[i][1])}</b></div></div>
-  <div class="dl">${ev.length?ev.map(r=>`<div class="ev${r[1]<0?' fam':''}" style="--c:${r[1]<0?'var(--acc)':P[r[1]].c}"><small>${r[2]} · ${r[1]<0?'Ganze Familie':P[r[1]].n}</small>${lbl(r[3])}</div>`).join(''):'<p class="sub">Keine Termine</p>'}</div>
+  <div class="dl">${ev.length?ev.map(r=>`<div class="ev${r[1]<0?' fam':''}" style="--c:${r[1]<0?'var(--acc)':P[r[1]].c}"><small>${r[2]} · ${r.g&&!r.g.sel?'Ohne Zuordnung':r[1]<0?'Ganze Familie':P[r[1]].n}</small>${lbl(r[3])}</div>`).join(''):'<p class="sub">Keine Termine</p>'}</div>
   <button class="close" id="cls">Schließen</button>`;
   const dl=document.getElementById('dlg');dl.showModal();document.getElementById('cls').onclick=()=>dl.close();
 }
@@ -413,7 +422,7 @@ document.getElementById('sform').addEventListener('submit',e=>{e.preventDefault(
 function drawAgenda(){
   let h='';for(let i=0;i<7;i++){const d=addD(ref,i),ev=evOn(d),t=key(d)===key(today);
     h+=`<div class="ag${t?' agt':''}"${t?' id="agToday"':''}><button class="agh" data-d="${i}"><b>${DN[i]} ${d.getDate()}.${t?' · Heute':''}</b><span>${ic(MENU[i][0])} ${esc(MENU[i][0])} ${avg(MENU[i][0])?'★ '+avg(MENU[i][0]).toFixed(1).replace('.',','):''}</span></button>
-    <div class="agl">${ev.length?ev.map(r=>{const c=r[1]<0?'var(--acc)':P[r[1]].c;return `<button class="ev${r[1]<0?' fam':''}" style="--c:${c}" data-ev="${r.id}" data-dk="${key(d)}"><small>${r[2]} · ${r[1]<0?'Ganze Familie':P[r[1]].e+' '+P[r[1]].n}</small>${lbl(r[3])}</button>`}).join(''):'<span class="agn">Keine Termine</span>'}</div></div>`}
+    <div class="agl">${ev.length?ev.map(r=>{const c=r[1]<0?'var(--acc)':P[r[1]].c;return `<button class="ev${r[1]<0?' fam':''}" style="--c:${c}" data-ev="${r.id}" data-dk="${key(d)}"><small>${r[2]} · ${r.g&&!r.g.sel?'Ohne Zuordnung':r[1]<0?'Ganze Familie':P[r[1]].e+' '+P[r[1]].n}</small>${lbl(r[3])}</button>`}).join(''):'<span class="agn">Keine Termine</span>'}</div></div>`}
   document.getElementById('agenda').innerHTML=h}
 document.getElementById('agenda').addEventListener('click',e=>{const v=e.target.closest('[data-ev]');if(v){openEv(v.dataset.ev,v.dataset.dk);return}const b=e.target.closest('[data-d]');if(b)openDay(addD(ref,+b.dataset.d))});
 document.getElementById('who').innerHTML=P.map((p,i)=>`<button data-who="${i}" style="--c:${p.c}"><span>${p.e}</span>${p.n}</button>`).join('');
@@ -448,6 +457,20 @@ function splitTitle(t){let rest=t.trim(),who=[],hit=true;
   // kein Name vorne: Namen irgendwo im Titel als ganzes Wort suchen (z. B. „Zahnarzt Max und Lena“)
   if(!who.length){for(let p=0;p<5;p++)for(const a of aliases(p))if(new RegExp('(^|[^\\p{L}\\p{N}])'+escRe(a)+'(?=$|[^\\p{L}\\p{N}])','iu').test(t)){who.push(p);break}}
   return {who:[...new Set(who)],rest:rest||t,pre}}
+// Stichwort-Regeln: -1 = alle, 0–4 = Personen. Treffer am Wortanfang, „Fußball“ findet auch „Fußballtraining“. Nur auf diesem Gerät.
+let gRul={};try{gRul=JSON.parse(localStorage.getItem('fp_rules')||'{}')}catch(e){}
+const words=x=>(x||'').split(',').map(y=>y.trim()).filter(Boolean);
+const hasWord=(t,w)=>new RegExp('(^|[^\\p{L}\\p{N}])'+escRe(w),'iu').test(t);
+function ruleWho(t){const hit=[0,1,2,3,4].filter(p=>words(gRul[p]).some(w=>hasWord(t,w)));
+  return hit.length?hit:words(gRul[-1]).some(w=>hasWord(t,w))?'all':null}
+const parseTag=v=>{if(v==='all')return 'all';const a=(v||'').split(',').filter(x=>/^[0-4]$/.test(x)).map(Number);return a.length?a:null};
+const tagStr=sel=>sel==='all'?'all':sel?sel.join(','):'';
+// Reihenfolge: Markierung am Termin → Name im Titel → Stichwort-Regel → noch offen
+function resolve(full,tag){const sp=splitTitle(full);
+  if(tag)return {sel:tag,title:tag!=='all'&&sp.pre&&sp.who.every(w=>tag.includes(w))?sp.rest:full};
+  if(sp.who.length)return {sel:sp.who,title:sp.rest};
+  return {sel:ruleWho(full),title:full}}
+const selTxt=sel=>sel==='all'?'Ganze Familie':sel?sel.map(p=>P[p].e+' '+P[p].n).join(', '):'Noch niemandem zugeordnet';
 function gStatus(t,ok){gbtn.textContent=t;gbtn.classList.toggle('ok',!!ok)}
 function gErr(err){gStatus('Google: Fehler',false);const n=document.getElementById('note');if(n)n.textContent='Google-Fehler: '+(err&&err.message||err)}
 function gInit(){if(gClient)return true;
@@ -470,20 +493,22 @@ async function gAfterLogin(){
 function ensureRange(){
   const st=view==='w'?ref:mon(new Date(ref.getFullYear(),ref.getMonth(),1)),en=addD(st,view==='w'?7:42);
   if(gRange&&st>=gRange[0]&&en<=gRange[1]&&Date.now()-gRange[2]<5*60000)return;
-  if(gLoading)return;gLoad(addD(st,-7),addD(en,14))}
+  if(gLoading)return;gLoad(addD(st,-7),addD(en,28))}
 async function gLoad(st,en){gLoading=true;
   try{const out=[];
     for(const [slot,cid] of Object.entries(gMap)){if(!cid)continue;const who=+slot,cal=gCals.find(c=>c.id===cid);
-      let page='';do{const j=await gApi(`calendars/${encodeURIComponent(cid)}/events?singleEvents=true&orderBy=startTime&maxResults=250&timeMin=${st.toISOString()}&timeMax=${en.toISOString()}${page?'&pageToken='+page:''}`);
-        for(const e of j.items||[]){if(e.status==='cancelled')continue;const allday=!!(e.start&&e.start.date);
-          const sd=allday?(([y,m,d])=>new Date(y,m-1,d))(e.start.date.split('-').map(Number)):new Date(e.start.dateTime);
-          const ed=allday?(([y,m,d])=>new Date(y,m-1,d))(e.end.date.split('-').map(Number)):new Date(e.end.dateTime);
+      const items=[];let page='';do{const j=await gApi(`calendars/${encodeURIComponent(cid)}/events?singleEvents=true&orderBy=startTime&maxResults=250&timeMin=${st.toISOString()}&timeMax=${en.toISOString()}${page?'&pageToken='+encodeURIComponent(page):''}`);
+        items.push(...(j.items||[]).filter(e=>e.status!=='cancelled'));page=j.nextPageToken}while(page);
+      // Markierung je Termin bzw. Serie: die neueste gilt
+      const tags={},prop=e=>(e.extendedProperties&&e.extendedProperties.private)||{},sid=e=>e.recurringEventId||e.id;
+      for(const e of items){const p=prop(e);if(p.fpAt&&(!tags[sid(e)]||+p.fpAt>+tags[sid(e)].fpAt))tags[sid(e)]=p}
+      for(const e of items){const allday=!!(e.start&&e.start.date),dt=x=>(([y,m,d])=>new Date(y,m-1,d))(x.split('-').map(Number));
+          const sd=allday?dt(e.start.date):new Date(e.start.dateTime),ed=allday?dt(e.end.date):new Date(e.end.dateTime);
           const tm=allday?'ganztags':pad(sd.getHours())+':'+pad(sd.getMinutes());
           const days=allday?Math.max(1,Math.round((ed-sd)/864e5)):1;
-          const full=e.summary||'(ohne Titel)',sp=who<0?splitTitle(full):{who:[],rest:full,pre:''},tg=sp.who.length?sp.who:[who];
-          for(let k=0;k<days;k++)for(const w of tg){const dd=addD(sd,k),x=[wd(dd),w,tm,sp.who.length?sp.rest:full,key(dd)];
-            x.id='g'+out.length;x.g={cal:cid,calName:cal?cal.n:'',ev:e.id,allday,dur:ed-sd,rec:!!e.recurringEventId,canEdit:cal?['owner','writer'].includes(cal.role):false,fam:who<0,pre:sp.pre,multi:sp.who.length>1};out.push(x)}}
-        page=j.nextPageToken}while(page)}
+          const full=e.summary||'(ohne Titel)',rs=who<0?resolve(full,parseTag((tags[sid(e)]||{}).fpWho)):{sel:[who],title:full},tg=Array.isArray(rs.sel)?rs.sel:[-1];
+          for(let k=0;k<days;k++)for(const w of tg){const dd=addD(sd,k),x=[wd(dd),w,tm,rs.title,key(dd)];
+            x.id='g'+out.length;x.g={cal:cid,calName:cal?cal.n:'',ev:e.id,sid:sid(e),allday,dur:ed-sd,rec:!!e.recurringEventId,canEdit:cal?['owner','writer'].includes(cal.role):false,fam:who<0,full,sel:rs.sel,k,sd:dd};out.push(x)}}}
     GEV=out;gRange=[st,en,Date.now()];gStatus('✓ Google',true);draw()}
   catch(err){gErr(err)}finally{gLoading=false}}
 function gBody(t,z,nd,allday,dur){
@@ -493,29 +518,61 @@ function gBody(t,z,nd,allday,dur){
 async function gAdd(t,z,dt,who){let cid=gMap[who],sum=t;
   if(!cid&&who>=0&&gMap[-1]){cid=gMap[-1];sum=pref(who)+t} // kein eigener Kalender: in den Familienkalender mit Namen vorne
   if(!cid)throw new Error(`Für ${who<0?'„Familie“':P[who].n} ist kein Google-Kalender zugeordnet`);
-  await gApi(`calendars/${encodeURIComponent(cid)}/events`,{method:'POST',body:JSON.stringify(gBody(sum,z,dt,false,36e5))});gRange=null;draw()}
+  await gApi(`calendars/${encodeURIComponent(cid)}/events`,{method:'POST',body:JSON.stringify({...gBody(sum,z,dt,false,36e5),...(cid===gMap[-1]?tagBody(who<0?'all':[who]):{})})});gRange=null;draw()}
+const evPath=(cal,id)=>`calendars/${encodeURIComponent(cal)}/events/${encodeURIComponent(id)}`;
+const tagBody=sel=>({extendedProperties:{private:{fpWho:tagStr(sel),fpAt:String(Date.now())}}});
+// Zuordnung unsichtbar am Termin speichern (bei Serien an der ganzen Serie); der Titel bleibt, wie er ist
+async function gAssign(g,sel){if(!g.canEdit)throw new Error('Keine Schreibrechte für diesen Kalender');
+  await gApi(evPath(g.cal,g.sid),{method:'PATCH',body:JSON.stringify(tagBody(sel))})}
+// nw: neue Zuordnung oder undefined = unverändert. Es wird nur geschrieben, was sich geändert hat.
 async function gSave(r,t,z,nd,nw){const g=r.g;if(!g.canEdit)throw new Error('Keine Schreibrechte für diesen Kalender');
-  const dest=gMap[nw],moving=nw!==r[1]&&dest&&dest!==g.cal;
-  // im Familienkalender steht der Name vorne im Titel: beim Speichern wieder davorsetzen
-  let sum=t;if(g.fam&&!moving){sum=nw===r[1]?(g.pre?g.pre+' '+t:t):pref(nw)+t}
-  await gApi(`calendars/${encodeURIComponent(g.cal)}/events/${encodeURIComponent(g.ev)}`,{method:'PATCH',body:JSON.stringify(gBody(sum,z,nd,g.allday,g.dur))});
-if(nw!==r[1]&&dest&&dest!==g.cal)await gApi(`calendars/${encodeURIComponent(g.cal)}/events/${encodeURIComponent(g.ev)}/move?destination=${encodeURIComponent(dest)}`,{method:'POST'});
+  const body={};if(t!==g.full)body.summary=t;
+  if(key(nd)!==r[4]||z!==r[2]){const b=gBody(t,z,addD(nd,-g.k),g.allday,g.dur);body.start=b.start;body.end=b.end}
+  if(Object.keys(body).length)await gApi(evPath(g.cal,g.ev),{method:'PATCH',body:JSON.stringify(body)});
+  if(nw!==undefined){
+    if(g.fam)await gAssign(g,nw);
+    else{const one=Array.isArray(nw)&&nw.length===1&&gMap[nw[0]],dest=one||gMap[-1]; // aus einem persönlichen Kalender heraus
+      if(!dest)throw new Error('Dafür muss ein Familienkalender zugeordnet sein');
+      if(dest!==g.cal){if(!one)await gAssign(g,nw);await gApi(evPath(g.cal,g.sid)+`/move?destination=${encodeURIComponent(dest)}`,{method:'POST'})}}}
   gRange=null;draw()}
 async function gDel(r){const g=r.g;if(!g.canEdit)throw new Error('Keine Schreibrechte für diesen Kalender');
   await gApi(`calendars/${encodeURIComponent(g.cal)}/events/${encodeURIComponent(g.ev)}`,{method:'DELETE'});gRange=null;draw()}
-function openGSettings(first){
+// Zähler und Sammelliste: Termine ab heute, die noch niemandem zugeordnet sind
+function openList(){if(!gOn)return [];const t0=new Date(today.getFullYear(),today.getMonth(),today.getDate()),seen={};
+  return GEV.filter(x=>x.g.fam&&!x.g.sel&&x.g.canEdit&&!x.del&&x.g.sd>=t0).sort((a,b)=>a.g.sd-b.g.sd||(a[2]<b[2]?-1:1)).filter(x=>seen[x.g.sid]?false:(seen[x.g.sid]=true))}
+const unb=document.getElementById('unb');
+function drawOpen(){const n=openList().length;unb.hidden=!n;unb.innerHTML=`<b>${n}</b><span> ohne Zuordnung</span>`;unb.setAttribute('aria-label',`${n} Termine ohne Zuordnung`)}
+const chipRow=(sel,at)=>`<div class="chips" role="group" aria-label="Für wen" ${at||''}>${P.map((p,i)=>`<button type="button" data-ms="${i}" aria-pressed="${Array.isArray(sel)&&sel.includes(i)}" style="--c:${p.c}">${p.e} ${esc(p.n)}</button>`).join('')}<button type="button" data-ms="-1" aria-pressed="${sel==='all'}" style="--c:var(--acc)">Alle</button></div>`;
+function chipTap(b){const g=b.parentNode,on=b.ariaPressed!=='true',all=b.dataset.ms==='-1';b.ariaPressed=String(on);
+  if(on)g.querySelectorAll('[data-ms]').forEach(x=>{if(x!==b&&(all||x.dataset.ms==='-1'))x.ariaPressed='false'});g.dataset.touched='1'}
+function chipSel(g){const a=[...g.querySelectorAll('[data-ms][aria-pressed=true]')].map(x=>+x.dataset.ms);return a.includes(-1)||a.length===5?'all':a.length?a:null}
+function openAssign(actor){const list=openList();if(!list.length)return;
+  dlgOpen(`<form class="addf" id="asf"><h3>Wer gehört dazu?</h3><p class="sub" style="margin:0 0 6px">Eine oder mehrere Personen antippen. Serien nur einmal zuordnen. Der Titel im Google Kalender ändert sich nicht.</p>
+  ${list.map((x,i)=>`<div class="asr"><b>${lbl(x.g.full)}</b><small>${DN[wd(x.g.sd)]}, ${x.g.sd.getDate()}. ${MG[x.g.sd.getMonth()]} · ${x[2]}${x.g.rec?' · Serie':''}</small>${chipRow(null,`data-i="${i}"`)}</div>`).join('')}
+  <div class="stick"><button class="asub" style="--c:var(--acc)">Speichern</button><button type="button" class="ecan" id="ecan">Abbrechen</button></div></form>`);
+  const f=document.getElementById('asf');document.getElementById('ecan').onclick=dlgClose;
+  f.addEventListener('click',e=>{const b=e.target.closest('[data-ms]');if(b)chipTap(b)});
+  f.addEventListener('submit',async e=>{e.preventDefault();const todo=[...f.querySelectorAll('.chips')].map(g=>[list[+g.dataset.i],chipSel(g)]).filter(x=>x[1]);dlgClose();
+    try{for(const [x,sel] of todo){await gAssign(x.g,sel);addLog(actor,`Zugeordnet: ${x.g.full} → ${selTxt(sel)}`)}gRange=null;draw()}catch(err){gRange=null;draw();gErr(err)}})}
+unb.onclick=()=>askPin([0,1],'Termine zuordnen: nur Eltern',openAssign);
+
+function openGSettings(first,actor){
   dlgOpen(`<form class="addf" id="gsf"><h3>Google-Kalender zuordnen</h3><p class="sub" style="margin:0 0 6px">${first?'Angemeldet. ':''}Welcher Kalender gehört zu wem? Es werden nur Kalender angezeigt, die für dieses Konto freigegeben sind.</p>
   ${SLOTS.map(([k,n])=>`<label class="gsl"><span>${k<0?'👪':P[k].e} ${n}</span><select data-slot="${k}"><option value="">– keiner –</option>${gCals.map(c=>`<option value="${esc(c.id)}"${gMap[k]===c.id?' selected':''}>${esc(c.n)}${['owner','writer'].includes(c.role)?'':' (nur lesen)'}</option>`).join('')}</select></label>`).join('')}
   <h3 style="margin-top:10px;font-size:20px">Namen im Familienkalender</h3><p class="sub" style="margin:0 0 6px">Steht ein Name vorne im Titel (z. B. „Max: Fußball“), kommt der Termin in die Spalte dieser Person. Mehrere Schreibweisen mit Komma trennen. Wird nur auf diesem Gerät gespeichert.</p>
   ${P.map((p,i)=>`<label class="gsl"><span>${p.e} ${PN[i]}</span><input data-ali="${i}" value="${esc(gAli[i]||'')}" placeholder="z. B. ${i<2?p.n:'Vorname'}" aria-label="Namen für ${p.n}"></label>`).join('')}
+  <h3 style="margin-top:10px;font-size:20px">Stichwörter</h3><p class="sub" style="margin:0 0 6px">Kommt ein Stichwort im Titel vor, wird der Termin automatisch zugeordnet, z. B. „Fußball“. Mehrere mit Komma trennen.</p>
+  ${[0,1,2,3,4,-1].map(i=>`<label class="gsl"><span>${i<0?'👪 Alle':P[i].e+' '+esc(P[i].n)}</span><input data-rul="${i}" value="${esc(gRul[i]||'')}" placeholder="${i<0?'z. B. Urlaub, Ferien':'z. B. Fußball, Training'}"></label>`).join('')}
   <button class="asub" style="--c:var(--acc)">Speichern</button>
+  ${first?'':'<button type="button" class="ecan" id="gpin">PINs ändern</button>'}
   <div class="arow"><button type="button" class="edel" id="gout">Abmelden</button><button type="button" class="ecan" id="ecan">Abbrechen</button></div></form>`);
   document.getElementById('ecan').onclick=dlgClose;
+  if(!first)document.getElementById('gpin').onclick=()=>openPins(actor);
   document.getElementById('gout').onclick=()=>{if(gTok&&window.google)google.accounts.oauth2.revoke(gTok,()=>{});gTok=null;gOn=false;GEV=[];try{localStorage.removeItem('fp_gwas')}catch(e){}gStatus('Mit Google verbinden',false);document.getElementById('note').textContent='Beispieldaten. Nach „Mit Google verbinden“ werden die echten Kalender angezeigt.';dlgClose();draw()};
-  document.getElementById('gsf').addEventListener('submit',e=>{e.preventDefault();gMap={};e.target.querySelectorAll('[data-slot]').forEach(s=>{if(s.value)gMap[s.dataset.slot]=s.value});gAli={};e.target.querySelectorAll('[data-ali]').forEach(x=>{if(x.value.trim())gAli[x.dataset.ali]=x.value.trim()});try{localStorage.setItem('fp_alias',JSON.stringify(gAli))}catch(err){}applyNames();drawTasks();
+  document.getElementById('gsf').addEventListener('submit',e=>{e.preventDefault();gMap={};e.target.querySelectorAll('[data-slot]').forEach(s=>{if(s.value)gMap[s.dataset.slot]=s.value});gAli={};e.target.querySelectorAll('[data-ali]').forEach(x=>{if(x.value.trim())gAli[x.dataset.ali]=x.value.trim()});gRul={};e.target.querySelectorAll('[data-rul]').forEach(x=>{if(x.value.trim())gRul[x.dataset.rul]=x.value.trim()});try{localStorage.setItem('fp_alias',JSON.stringify(gAli));localStorage.setItem('fp_rules',JSON.stringify(gRul))}catch(err){}applyNames();drawTasks();
     try{localStorage.setItem('fp_calmap',JSON.stringify(gMap))}catch(e){}dlgClose();
     if(Object.keys(gMap).length){gOn=true;gRange=null;gStatus('✓ Google',true);document.getElementById('note').textContent='Echte Daten aus Google Kalender. Aufgaben, Menü und Einkauf noch Beispieldaten.';draw()}})}
-gbtn.onclick=()=>{if(!gTok||Date.now()>gExp){gLogin(!!gMapOk());return}askPin([0,1],'Google-Einstellungen: nur Eltern',()=>openGSettings(false))};
+gbtn.onclick=()=>{if(!gTok||Date.now()>gExp){gLogin(!!gMapOk());return}askPin([0,1],'Einstellungen: nur Eltern',a=>openGSettings(false,a))};
 // abgelaufene Anmeldung beim nächsten Antippen still erneuern (braucht eine Berührung, sonst blockiert der Browser das Fenster)
 document.addEventListener('pointerdown',e=>{if(e.target.closest('#gbtn'))return;let was=false;try{was=localStorage.getItem('fp_gwas')==='1'}catch(e){}
   if(was&&(!gTok||Date.now()>gExp)&&gInit())gClient.requestAccessToken({prompt:''})},{capture:true});
@@ -610,7 +667,9 @@ function drawMe(){
   document.getElementById('back').onclick=()=>{m.classList.remove('on');draw()};
 }
 // Schutz: 4-stelliger PIN pro Person, Zurücksetzen nur durch Eltern, Protokoll
-const PIN={0:'1111',1:'2222',2:'1234',3:'5678'}; // Beispiel-PINs, später in den Einstellungen änderbar
+// Start-PINs gelten nur, bis Eltern in den Einstellungen eigene festlegen. Eigene PINs liegen nur auf diesem Gerät.
+const PIN0={0:'1111',1:'2222',2:'1234',3:'5678'},PIN={...PIN0};
+try{Object.assign(PIN,JSON.parse(localStorage.getItem('fp_pins')||'{}'))}catch(e){}
 const LOG=[];
 const hm=()=>{const d=new Date();return pad(d.getHours())+':'+pad(d.getMinutes())};
 function addLog(actor,txt){LOG.unshift({t:hm(),a:actor,x:txt});if(LOG.length>50)LOG.pop()}
@@ -628,6 +687,22 @@ document.getElementById('pin').addEventListener('click',e=>{const k=e.target.clo
     if(who!==undefined){const cb=pinCb;closePin();cb(who)}
     else{addLog(-1,pinAllow.length===1?`Falscher PIN für ${P[pinAllow[0]].n}`:'Falscher Eltern-PIN');const d=document.getElementById('pdots');d.classList.remove('shake');void d.offsetWidth;d.classList.add('shake');
       document.getElementById('pmsg').textContent='Falscher PIN – bitte nochmal';setTimeout(()=>{pinVal='';drawPin()},350)}}});
+function openPins(actor){
+  dlgOpen(`<form class="addf" id="pf"><h3>PINs ändern</h3><p class="sub" style="margin:0 0 6px">Je 4 Ziffern, für jede Person anders. Leer lassen = PIN bleibt, wie er ist. Gespeichert nur auf diesem Gerät.</p>
+  ${[0,1,2,3].map(p=>`<label class="gsl"><span>${P[p].e} ${esc(P[p].n)}</span><input data-pin="${p}" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="${PIN[p]===PIN0[p]?'noch Start-PIN':'geändert'}" aria-label="Neuer PIN für ${esc(P[p].n)}"></label>`).join('')}
+  <p class="perr" id="perr" role="alert"></p>
+  <button class="asub" style="--c:var(--acc)">Speichern</button><button type="button" class="ecan" id="ecan">Abbrechen</button></form>`);
+  document.getElementById('ecan').onclick=dlgClose;
+  document.getElementById('pf').addEventListener('submit',e=>{e.preventDefault();const nw={...PIN},ch=[],err=document.getElementById('perr');
+    for(const x of e.target.querySelectorAll('[data-pin]')){const v=x.value.trim(),p=+x.dataset.pin;if(!v)continue;
+      if(!/^\d{4}$/.test(v)){err.textContent=`${P[p].n}: bitte genau 4 Ziffern eingeben`;return}
+      if(Object.values(PIN0).includes(v)){err.textContent=`${P[p].n}: das ist ein Start-PIN, bitte einen anderen wählen`;return}
+      nw[p]=v;ch.push(p)}
+    if(!ch.length){dlgClose();return}
+    if(new Set(Object.values(nw)).size<4){err.textContent='Jede Person braucht einen eigenen PIN';return}
+    try{localStorage.setItem('fp_pins',JSON.stringify(nw))}catch(e2){err.textContent='Konnte nicht gespeichert werden';return}
+    Object.assign(PIN,nw);addLog(actor,'PIN geändert für '+ch.map(p=>P[p].n).join(', '));
+    dlgOpen('<h3>PINs gespeichert</h3><p class="sub">Die neuen PINs gelten ab sofort.</p><button class="close" id="cls">Fertig</button>');document.getElementById('cls').onclick=dlgClose})}
 function openMe(p){PIN[p]?askPin([p],`${P[p].e} ${P[p].n}`,()=>showMe(p)):showMe(p)}
 
 // automatisch sperren nach 60 s ohne Berührung
@@ -672,32 +747,34 @@ meEl.addEventListener('submit',e=>{if(e.target.id!=='addf')return;e.preventDefau
 
 // Termin antippen: ansehen, mit PIN bearbeiten oder löschen
 let evCur=null,evDk='',evWho=0,evDel=false;
-function dlgOpen(html){const dl=document.getElementById('dlg');document.getElementById('dbody').innerHTML=html;if(!dl.open)dl.showModal()}
+function dlgOpen(html){const dl=document.getElementById('dlg');document.getElementById('dbody').innerHTML=html;if(!dl.open)dl.showModal();dlgArm()}
+let dlgT=0;const dlgArm=()=>{clearTimeout(dlgT);dlgT=setTimeout(dlgClose,180000)}; // 3 min ohne Berührung → schließen
+['pointerdown','input'].forEach(t=>document.getElementById('dlg').addEventListener(t,dlgArm));
 function dlgClose(){const dl=document.getElementById('dlg');if(dl.open)dl.close()}
 function evDate(){const [y,m,d]=evDk.split('-').map(Number);return new Date(y,m-1,d)}
 function openEv(id,dk){evCur=findEv(id);evDk=dk;if(!evCur)return;const r=evCur,d=evDate(),c=r[1]<0?'var(--acc)':P[r[1]].c;
-  dlgOpen(`<div style="--c:${c}"><p class="sub" style="margin:0">${r[1]<0?'Ganze Familie':P[r[1]].e+' '+P[r[1]].n}${r.id[0]==='r'?' · jede Woche':''}${r.g&&r.g.rec?' · Serientermin':''}${r.g?' · '+esc(r.g.calName):''}</p>
-  <h3>${lbl(r[3])}</h3><p class="evwhen">${DL[wd(d)]}, ${d.getDate()}. ${MG[d.getMonth()]} · ${r[2]} Uhr</p>
+  dlgOpen(`<div style="--c:${c}"><p class="sub" style="margin:0">${r.g?esc(selTxt(r.g.sel)):r[1]<0?'Ganze Familie':P[r[1]].e+' '+P[r[1]].n}${r.id[0]==='r'?' · jede Woche':''}${r.g&&r.g.rec?' · Serientermin':''}${r.g?' · '+esc(r.g.calName):''}</p>
+  <h3>${lbl(r[3])}</h3><p class="evwhen">${DL[wd(d)]}, ${d.getDate()}. ${MG[d.getMonth()]} · ${r[2]==='ganztags'?r[2]:r[2]+' Uhr'}</p>
   <button class="close evbtn" id="evEdit">Bearbeiten</button><button class="close" id="cls" style="background:var(--soft);color:var(--ink);margin-top:8px">Schließen</button></div>`);
   document.getElementById('cls').onclick=dlgClose;
   document.getElementById('evEdit').onclick=()=>{const w=r[1],allow=w<0?[0,1]:(PIN[w]?[w,0,1]:[0,1]);dlgClose();
     askPin(allow,w<0?'Familientermin: nur Eltern':`Termin von ${P[w].n} bearbeiten`,a=>editEv(a))}}
 function editEv(actor){const r=evCur,par=actor<2,c=r[1]<0?'var(--acc)':P[r[1]].c;evWho=r[1];evDel=false;const d=evDate();
-  dlgOpen(`<form class="addf" id="evf" style="--c:${c}"><h3>Termin bearbeiten</h3><p class="sub" style="margin:0 0 6px">Angemeldet: ${P[actor].e} ${P[actor].n}${r.id[0]==='r'?' · Serientermin, gilt für jede Woche':''}${r.g&&r.g.rec?' · Änderung gilt nur für diesen einen Termin':''}</p>
-  <input id="et" required value="${esc(r[3])}" aria-label="Titel">
+  dlgOpen(`<form class="addf" id="evf" style="--c:${c}"><h3>Termin bearbeiten</h3><p class="sub" style="margin:0 0 6px">Angemeldet: ${P[actor].e} ${P[actor].n}${r.id[0]==='r'?' · Serientermin, gilt für jede Woche':''}${r.g&&r.g.rec?' · Titel und Zeit gelten nur für diesen Tag, die Personen für die ganze Serie':''}</p>
+  <input id="et" required value="${esc(r.g?r.g.full:r[3])}" aria-label="Titel">
   <div class="arow"><input type="date" id="ed" value="${iso(d)}" aria-label="Datum"><input type="time" id="ez" value="${r[2]}" aria-label="Uhrzeit"></div>
-  ${par?`<div class="chips" role="group" aria-label="Für wen">${P.map((p,i)=>`<button type="button" data-ew="${i}" aria-pressed="${evWho===i}" style="--c:${p.c}">${p.e} ${p.n}</button>`).join('')}<button type="button" data-ew="-1" aria-pressed="${evWho===-1}" style="--c:var(--acc)">Alle</button></div>`:''}
+  ${par&&r.g?chipRow(r.g.sel,'id="ems"'):par?`<div class="chips" role="group" aria-label="Für wen">${P.map((p,i)=>`<button type="button" data-ew="${i}" aria-pressed="${evWho===i}" style="--c:${p.c}">${p.e} ${p.n}</button>`).join('')}<button type="button" data-ew="-1" aria-pressed="${evWho===-1}" style="--c:var(--acc)">Alle</button></div>`:''}
   <button class="asub">Speichern</button>
   <div class="arow"><button type="button" class="edel" id="edel">Löschen</button><button type="button" class="ecan" id="ecan">Abbrechen</button></div></form>`);
   const f=document.getElementById('evf');
-  f.addEventListener('click',e=>{const b=e.target.closest('[data-ew]');if(!b)return;evWho=+b.dataset.ew;f.querySelectorAll('[data-ew]').forEach(x=>x.ariaPressed=String(+x.dataset.ew===evWho))});
+  f.addEventListener('click',e=>{const m=e.target.closest('[data-ms]');if(m){chipTap(m);return}const b=e.target.closest('[data-ew]');if(!b)return;evWho=+b.dataset.ew;f.querySelectorAll('[data-ew]').forEach(x=>x.ariaPressed=String(+x.dataset.ew===evWho))});
   document.getElementById('ecan').onclick=dlgClose;
   document.getElementById('edel').onclick=e=>{if(!evDel){evDel=true;e.target.textContent='Wirklich löschen?';return}
     if(r.g){gDel(r).then(()=>addLog(actor,`Termin gelöscht: ${r[3]}`)).catch(err=>gErr(err));dlgClose();return}
     r.del=true;addLog(actor,`Termin gelöscht: ${r[3]}`);dlgClose();draw()};
   f.addEventListener('submit',e=>{e.preventDefault();const t=document.getElementById('et').value.trim();if(!t)return;
     const [y,m,dd]=document.getElementById('ed').value.split('-').map(Number),nd=new Date(y,m-1,dd),old=`${r[3]} ${r[2]}`;
-    if(r.g){const z=document.getElementById('ez').value||r[2],nw=par?evWho:r[1];gSave(r,t,z,nd,nw).then(()=>addLog(actor,`Termin geändert: ${old} → ${t} ${z}`)).catch(err=>gErr(err));dlgClose();return}
+    if(r.g){const z=document.getElementById('ez').value||r[2],ms=document.getElementById('ems'),nw=ms&&ms.dataset.touched?chipSel(ms):undefined;gSave(r,t,z,nd,nw).then(()=>addLog(actor,`Termin geändert: ${old} → ${t} ${z}${nw!==undefined?` (${selTxt(nw)})`:''}`)).catch(err=>gErr(err));dlgClose();return}
     r[3]=t;r[2]=document.getElementById('ez').value||r[2];r[0]=wd(nd);if(r.id[0]==='x')r[4]=key(nd);if(par)r[1]=evWho;
     addLog(actor,`Termin geändert: ${old} → ${t} ${r[2]}${par?` (${r[1]<0?'alle':P[r[1]].n})`:''}`);dlgClose();draw()})}
 
@@ -730,6 +807,17 @@ meEl.addEventListener('click',e=>{const b=e.target.closest('[data-rate]');if(!b)
   draw()});
 
 function logHtml(){return LOG.length?LOG.map(l=>`<li><span class="lt">${l.t}</span><b style="color:${l.a<0?'var(--mute)':P[l.a].c}">${l.a<0?'Unbekannt':P[l.a].n}</b> ${esc(l.x)}</li>`).join(''):'<li class="lt">Noch keine Einträge</li>'}
+
+// Wochen/Monate mit dem Finger blättern: nach links = weiter, nach rechts = zurück
+{const cal=document.getElementById('grid').closest('.pane'),sc=document.getElementById('grid').parentNode;let sw=null,block=0;
+ const free=()=>sc.offsetParent===null||sc.scrollWidth<=sc.clientWidth+2;
+ cal.addEventListener('touchstart',e=>{sw=e.touches.length===1&&free()?{x:e.touches[0].clientX,y:e.touches[0].clientY,t:Date.now()}:null},{passive:true});
+ cal.addEventListener('touchcancel',()=>sw=null);
+ cal.addEventListener('touchend',e=>{if(!sw)return;const c=e.changedTouches[0],dx=c.clientX-sw.x,dy=c.clientY-sw.y,dt=Date.now()-sw.t;sw=null;
+  if(Math.abs(dx)<60||Math.abs(dx)<Math.abs(dy)*1.8||dt>900)return;block=Date.now();const nx=dx<0;
+  document.getElementById(nx?'next':'prev').click();
+  if(!still)for(const id of ['grid','month','agenda'])document.getElementById(id).animate([{transform:`translateX(${nx?70:-70}px)`,opacity:.2},{transform:'none',opacity:1}],{duration:240,easing:'ease-out'})});
+ cal.addEventListener('click',e=>{if(e.isTrusted&&Date.now()-block<350){e.stopPropagation();e.preventDefault()}},true)}
 
 // Bildschirm anlassen, solange der Planer auf dem Tablet sichtbar ist
 let wl=null;

@@ -93,8 +93,11 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:12px;padding:10p
 .dl .ev{white-space:normal}.dl .ev small{display:block}
 .ev.fam{background:#d9efe9;border-left-color:var(--acc)}
 .ev.quiet{background:#f1f3f2;border-left-color:#cfd6d3;color:#6b7773}.famrow .ev.quiet{font-weight:600}
+.ev.quiet.hol{color:#c8281e}
+.day.red b,.day.red span,.mc.red b,.mh.red,.ag.red .agh b{color:#c8281e}
+.hn{font-size:12px;line-height:1.15;color:#c8281e;font-weight:700;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 .ql{display:flex;gap:4px}.ql .ev{flex:1 1 0}.cell.one .ev{-webkit-line-clamp:1}
-.more{display:block;font-style:normal;font-weight:800;font-size:12px;color:#c0341a;white-space:nowrap;margin-top:2px}.more:empty{display:none}
+.more{display:block;font-style:normal;font-weight:800;font-size:12px;color:var(--ink);white-space:nowrap;margin-top:2px}.more:empty{display:none}
 .famrow{max-height:100%;overflow:hidden}
 .meal{display:block;width:100%;height:100%;text-align:left;border-radius:10px;padding:6px 8px;background:#fff3e6;font-size:14px;line-height:1.3}
 .meal small{display:block;color:var(--hot);font-weight:700;font-size:13px}
@@ -339,7 +342,7 @@ const IC=[[/geschenk/i,'🎁'],[/geburtstag/i,'🎂'],[/fußball/i,'⚽'],[/schw
 [/müll/i,'🗑️'],[/katze/i,'🐱'],[/hamster/i,'🐹'],[/bettwäsche/i,'🧺'],[/bett/i,'🛏️'],[/spülmaschine/i,'🍽️'],[/schulranzen/i,'🎒'],[/zimmer/i,'🧸'],[/zähne/i,'🪥'],[/staubsaug/i,'🧹'],[/blumen/i,'🌷'],[/unterschreib/i,'✍️'],[/hausaufgaben/i,'📚'],
 [/suppe|eintopf/i,'🍲'],[/spaghetti|nudel|pasta/i,'🍝'],[/fisch/i,'🐟'],[/grillgemüse|salat/i,'🥗'],[/reis/i,'🍚'],[/pizza/i,'🍕'],[/maultaschen/i,'🥟'],[/pfannkuchen/i,'🥞'],[/frikadell/i,'🍔'],[/rührei|ei\b/i,'🍳'],[/toast/i,'🍞'],[/abendbrot/i,'🥪'],[/hähnchen|hühn/i,'🍗'],
 [/milch/i,'🥛'],[/brot/i,'🍞'],[/äpfel|apfel/i,'🍎'],[/käse/i,'🧀']];
-const ic=t=>{for(const [r,e] of IC)if(r.test(t))return e;return ''};
+const ic=t=>{if(isHol(t))return '';for(const [r,e] of IC)if(r.test(t))return e;return ''};
 const lbl=t=>{const e=ic(t);return (e?`<span class="ic" aria-hidden="true">${e}</span>`:'')+esc(t)};
 const wd=d=>(d.getDay()+6)%7;
 const key=d=>d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();
@@ -360,12 +363,25 @@ const EXTRA=[]; // auf dem Tablet eingetragene Termine: [Wochentag, wer, Uhrzeit
 const findEv=id=>(id[0]==='g'?GEV:id[0]==='r'?REG:EXTRA).find(r=>r.id===id);
 let GEV=[],gOn=false;
 // Ferien und Geburtstage, die den ganzen Tag gelten, sind nur Erinnerungen: blassgrau und ohne Zuordnungspflicht
-const isQuiet=(time,title)=>time==='ganztags'&&/ferien|geburtstag/i.test(title);
-const quiet=r=>isQuiet(r[2],r.g?r.g.full:r[3]);
+const isQuiet=(time,title)=>time==='ganztags'&&(/ferien|geburtstag/i.test(title)||isHol(title));
+// Gesetzliche Feiertage in Baden-Württemberg, für jedes Jahr berechnet (Ostern nach Gauß/Butcher)
+const holC={};
+function holOf(y){if(holC[y])return holC[y];
+  const a=y%19,b=Math.floor(y/100),c=y%100,h=(19*a+b-Math.floor(b/4)-Math.floor((b-Math.floor((b+8)/25)+1)/3)+15)%30,l=(32+2*(b%4)+2*Math.floor(c/4)-h-c%4)%7,m=Math.floor((a+11*h+22*l)/451),q=h+l-7*m+114;
+  const o=new Date(y,Math.floor(q/31)-1,q%31+1),H=holC[y]={},f=(mo,d,n)=>H[key(new Date(y,mo-1,d))]=n,e=(k,n)=>H[key(addD(o,k))]=n;
+  f(1,1,'Neujahr');f(1,6,'Heilige Drei Könige');f(5,1,'Tag der Arbeit');f(10,3,'Tag der Deutschen Einheit');f(11,1,'Allerheiligen');f(12,25,'1. Weihnachtstag');f(12,26,'2. Weihnachtstag');
+  e(-2,'Karfreitag');e(1,'Ostermontag');e(39,'Christi Himmelfahrt');e(50,'Pfingstmontag');e(60,'Fronleichnam');return H}
+const holName=d=>holOf(d.getFullYear())[key(d)];
+const isHol=t=>Object.values(holOf(2027)).some(n=>n.toLowerCase()===t.trim().toLowerCase());
+const redDay=d=>wd(d)>4||holName(d)?' red':'';
+const quiet=r=>r.hol||isQuiet(r[2],r.g?r.g.full:r[3]);
 // Reihenfolge: ganztägig, dann Erinnerungen, dann nach Uhrzeit
 const ord=r=>r[2]!=='ganztags'?'2'+r[2]:quiet(r)?'1':'0',byOrd=(a,b)=>ord(a)<ord(b)?-1:ord(a)>ord(b)?1:0;
-const evCls=r=>'ev'+(r[1]<0?' fam':'')+(quiet(r)?' quiet':r.g&&!r.g.sel?' un':'');
-const evOn=d=>gOn?GEV.filter(x=>x[4]===key(d)&&!x.del).sort(byOrd):REG.filter(r=>r[0]===wd(d)).filter(r=>!r.del).concat(EXTRA.filter(x=>x[4]===key(d)&&!x.del)).sort(byOrd);
+const evCls=r=>'ev'+(r[1]<0?' fam':'')+(quiet(r)?' quiet'+(r.hol||isHol(r[3])?' hol':''):r.g&&!r.g.sel?' un':'');
+const evRaw=d=>gOn?GEV.filter(x=>x[4]===key(d)&&!x.del).sort(byOrd):REG.filter(r=>r[0]===wd(d)).filter(r=>!r.del).concat(EXTRA.filter(x=>x[4]===key(d)&&!x.del)).sort(byOrd);
+// Feiertag dazugeben, außer er steht schon selbst im Kalender
+const evOn=d=>{const l=evRaw(d),n=holName(d);if(!n||l.some(r=>r[2]==='ganztags'&&(r.g?r.g.full:r[3]).trim().toLowerCase()===n.toLowerCase()))return l;
+  const h=[wd(d),-1,'ganztags',n,key(d)];h.id='h'+key(d);h.hol=true;return [...l,h].sort(byOrd)};
 
 function evHtml(r,d){const c=r[1]<0?'var(--acc)':P[r[1]].c;return `<button class="${evCls(r)}" style="--c:${c}" data-ev="${r.id}" data-dk="${d?key(d):''}">${r[2]==='ganztags'?'':`<small>${r[2]}</small>`}${lbl(r[3])}</button>`}
 
@@ -379,7 +395,7 @@ function drawWeek(){
     const r=i+2,day=x=>x[2]==='ganztags',fam=ev.filter(x=>x[1]<0),fA=fam.filter(x=>day(x)&&!quiet(x)),fQ=fam.filter(quiet),fT=fam.filter(x=>!day(x));
     const own=pi=>ev.filter(x=>x[1]===pi),n1=fA.length+(fQ.length?1:0),m=fT.length?Math.max(...P.map((p,pi)=>own(pi).filter(day).length)):0,pt=n1?`padding-top:${6+n1*25}px;`:'';
     const gap=n=>n?`<div style="flex:none;height:${n*25-3}px"></div>`:'',H=a=>a.map(x=>evHtml(x,d)).join('');
-    h+=`<button class="day${t}" style="grid-row:${r};grid-column:1" data-d="${i}"><b>${d.getDate()}</b><span>${DN[i]}</span><em class="more" data-more="${i}"></em></button>`;
+    h+=`<button class="day${t}${redDay(d)}" style="grid-row:${r};grid-column:1" data-d="${i}"><b>${d.getDate()}</b><span>${DN[i]}</span><em class="more" data-more="${i}"></em></button>`;
     h+=P.map((p,pi)=>`<div class="cell${t}${m?' one':''}" data-r="${i}" data-p="${pi}" style="grid-row:${r};grid-column:${pi+2};${pt}">${H(own(pi).filter(day))}${fT.length?gap(m-own(pi).filter(day).length+fT.length):''}${H(own(pi).filter(x=>!day(x)))}</div>`).join('');
     h+=`<div class="cell${t}" style="grid-row:${r};grid-column:7"><button class="meal" data-d="${i}"><small>Mittag ${avgS(MENU[i][0])}</small>${lbl(MENU[i][0])}</button></div>`;
     if(fam.length)h+=`<div class="famrow" data-r="${i}" style="grid-row:${r}">${H(fA)}${fQ.length?`<div class="ql">${H(fQ)}</div>`:''}${gap(m)}${H(fT)}</div>`;
@@ -395,9 +411,9 @@ addEventListener('resize',()=>markMore());if(document.fonts&&document.fonts.read
 function drawMonth(){
   const f=new Date(ref.getFullYear(),ref.getMonth(),1);
   document.getElementById('title').textContent=MN[f.getMonth()]+' '+f.getFullYear();
-  let s=mon(f),h=DN.map(x=>`<div class="mh">${x}</div>`).join('');
+  let s=mon(f),h=DN.map((x,i)=>`<div class="mh${i>4?' red':''}">${x}</div>`).join('');
   for(let i=0;i<42;i++){const d=addD(s,i),ev=evOn(d);
-    h+=`<button class="mc${d.getMonth()!==f.getMonth()?' out':''}${key(d)===key(today)?' now':''}" data-k="${key(d)}"><b>${d.getDate()}</b><span class="dots">${ev.map(r=>`<span class="dot" style="--c:${quiet(r)?'#cfd6d3':r[1]<0?'var(--acc)':P[r[1]].c}"></span>`).join('')}</span></button>`}
+    h+=`<button class="mc${redDay(d)}${d.getMonth()!==f.getMonth()?' out':''}${key(d)===key(today)?' now':''}" data-k="${key(d)}"><b>${d.getDate()}</b>${holName(d)?`<small class="hn">${holName(d)}</small>`:''}<span class="dots">${ev.filter(r=>!r.hol).map(r=>`<span class="dot" style="--c:${quiet(r)?'#cfd6d3':r[1]<0?'var(--acc)':P[r[1]].c}"></span>`).join('')}</span></button>`}
   document.getElementById('month').innerHTML=h;
 }
 function draw(){
@@ -416,7 +432,7 @@ function openDay(d){
   const dl=document.getElementById('dlg');dl.showModal();document.getElementById('cls').onclick=()=>dl.close();
 }
 document.getElementById('dlg').addEventListener('click',e=>{if(e.target.id==='dlg')e.target.close()});
-document.getElementById('grid').addEventListener('click',e=>{const v=e.target.closest('[data-ev]');if(v){openEv(v.dataset.ev,v.dataset.dk);return}if(e.target.closest('.famrow'))return;const b=e.target.closest('[data-d],[data-p]');if(!b)return;b.dataset.p!==undefined?openMe(+b.dataset.p):openDay(addD(ref,+b.dataset.d))});
+document.getElementById('grid').addEventListener('click',e=>{const v=e.target.closest('[data-ev]');if(v){if(v.dataset.ev[0]==='h'){const [y,m,d]=v.dataset.dk.split('-').map(Number);openDay(new Date(y,m-1,d))}else openEv(v.dataset.ev,v.dataset.dk);return}if(e.target.closest('.famrow'))return;const b=e.target.closest('[data-d],[data-p]');if(!b)return;b.dataset.p!==undefined?openMe(+b.dataset.p):openDay(addD(ref,+b.dataset.d))});
 document.getElementById('month').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b)return;const [y,m,d]=b.dataset.k.split('-').map(Number);openDay(new Date(y,m-1,d))});
 document.getElementById('prev').onclick=()=>{ref=view==='w'?addD(ref,-7):new Date(ref.getFullYear(),ref.getMonth()-1,1);draw()};
 document.getElementById('next').onclick=()=>{ref=view==='w'?addD(ref,7):new Date(ref.getFullYear(),ref.getMonth()+1,1);draw()};
@@ -447,10 +463,10 @@ document.getElementById('sform').addEventListener('submit',e=>{e.preventDefault(
 // Handy-Ansicht: Wochenliste + Tabs unten
 function drawAgenda(){
   let h='';for(let i=0;i<7;i++){const d=addD(ref,i),ev=evOn(d),t=key(d)===key(today);
-    h+=`<div class="ag${t?' agt':''}"${t?' id="agToday"':''}><button class="agh" data-d="${i}"><b>${DN[i]} ${d.getDate()}.${t?' · Heute':''}</b><span>${ic(MENU[i][0])} ${esc(MENU[i][0])} ${avg(MENU[i][0])?'★ '+avg(MENU[i][0]).toFixed(1).replace('.',','):''}</span></button>
+    h+=`<div class="ag${t?' agt':''}${redDay(d)}"${t?' id="agToday"':''}><button class="agh" data-d="${i}"><b>${DN[i]} ${d.getDate()}.${t?' · Heute':''}</b><span>${ic(MENU[i][0])} ${esc(MENU[i][0])} ${avg(MENU[i][0])?'★ '+avg(MENU[i][0]).toFixed(1).replace('.',','):''}</span></button>
     <div class="agl">${ev.length?ev.map(r=>{const c=r[1]<0?'var(--acc)':P[r[1]].c;return `<button class="${evCls(r)}" style="--c:${c}" data-ev="${r.id}" data-dk="${key(d)}"><small>${r[2]} · ${r.g&&!r.g.sel?'Ohne Zuordnung':r[1]<0?'Ganze Familie':P[r[1]].e+' '+P[r[1]].n}</small>${lbl(r[3])}</button>`}).join(''):'<span class="agn">Keine Termine</span>'}</div></div>`}
   document.getElementById('agenda').innerHTML=h}
-document.getElementById('agenda').addEventListener('click',e=>{const v=e.target.closest('[data-ev]');if(v){openEv(v.dataset.ev,v.dataset.dk);return}const b=e.target.closest('[data-d]');if(b)openDay(addD(ref,+b.dataset.d))});
+document.getElementById('agenda').addEventListener('click',e=>{const v=e.target.closest('[data-ev]');if(v){if(v.dataset.ev[0]==='h'){const [y,m,d]=v.dataset.dk.split('-').map(Number);openDay(new Date(y,m-1,d))}else openEv(v.dataset.ev,v.dataset.dk);return}const b=e.target.closest('[data-d]');if(b)openDay(addD(ref,+b.dataset.d))});
 document.getElementById('who').innerHTML=P.map((p,i)=>`<button data-who="${i}" style="--c:${p.c}"><span>${p.e}</span>${p.n}</button>`).join('');
 document.getElementById('who').addEventListener('click',e=>{const b=e.target.closest('[data-who]');if(b)openMe(+b.dataset.who)});
 document.body.dataset.tab='cal';

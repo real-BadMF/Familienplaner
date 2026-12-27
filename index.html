@@ -96,6 +96,8 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:12px;padding:10p
 .ev.quiet.hol{color:#c8281e}
 .day.red b,.day.red span,.mc.red b,.mh.red,.ag.red .agh b{color:#c8281e}
 .hn{font-size:12px;line-height:1.15;color:#c8281e;font-weight:700;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.ml{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-size:12.5px;line-height:1.18}.ml+.ml{margin-top:2px}.meal:has(.ml){padding:4px 7px}.meal .ml small{display:inline;font-size:12px}.mno{color:var(--mute);font-size:13px}
+.mbig.n3{grid-template-columns:repeat(3,minmax(0,1fr))}.mbig.n1{grid-template-columns:minmax(0,1fr)}@media(max-width:600px){.mbig.n3{grid-template-columns:minmax(0,1fr)}}
 .ql{display:flex;gap:4px}.ql .ev{flex:1 1 0}.cell.one .ev{-webkit-line-clamp:1}
 .more{display:block;font-style:normal;font-weight:800;font-size:12px;color:var(--ink);white-space:nowrap;margin-top:2px}.more:empty{display:none}
 .famrow{max-height:100%;overflow:hidden}
@@ -345,10 +347,10 @@ const MG=['Januar','Februar','März','April','Mai','Juni','Juli','August','Septe
 const esc=s=>String(s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
 
 // Symbole: werden automatisch anhand von Stichwörtern im Titel gewählt (Reihenfolge zählt)
-const IC=[[/geschenk/i,'🎁'],[/geburtstag/i,'🎂'],[/fußball/i,'⚽'],[/schwimm/i,'🏊'],[/yoga/i,'🧘'],[/büro/i,'💼'],[/arzt/i,'🩺'],[/logopäd/i,'🗣️'],[/nachhilfe|mathe/i,'📐'],[/fitness/i,'🏋️'],[/mal/i,'🎨'],[/oma|opa/i,'👵'],[/abholen/i,'🚗'],[/markt/i,'🧺'],[/spiel/i,'🏆'],[/freundin|freund/i,'☕'],[/jogg|lauf/i,'🏃'],
+const IC=[[/geschenk/i,'🎁'],[/geburtstag/i,'🎂'],[/fußball/i,'⚽'],[/schwimm/i,'🏊'],[/yoga/i,'🧘'],[/büro/i,'💼'],[/arzt/i,'🩺'],[/logopäd/i,'🗣️'],[/nachhilfe|mathe/i,'📐'],[/fitness/i,'🏋️'],[/mal/i,'🎨'],[/\b(oma|opa)/i,'👵'],[/abholen/i,'🚗'],[/markt/i,'🧺'],[/spiel/i,'🏆'],[/freundin|freund/i,'☕'],[/jogg|lauf/i,'🏃'],
 [/müll/i,'🗑️'],[/katze/i,'🐱'],[/hamster/i,'🐹'],[/bettwäsche/i,'🧺'],[/bett/i,'🛏️'],[/spülmaschine/i,'🍽️'],[/schulranzen/i,'🎒'],[/zimmer/i,'🧸'],[/zähne/i,'🪥'],[/staubsaug/i,'🧹'],[/blumen/i,'🌷'],[/unterschreib/i,'✍️'],[/hausaufgaben/i,'📚'],
-[/suppe|eintopf/i,'🍲'],[/spaghetti|nudel|pasta/i,'🍝'],[/fisch/i,'🐟'],[/grillgemüse|salat/i,'🥗'],[/reis/i,'🍚'],[/pizza/i,'🍕'],[/maultaschen/i,'🥟'],[/pfannkuchen/i,'🥞'],[/frikadell/i,'🍔'],[/rührei|ei\b/i,'🍳'],[/toast/i,'🍞'],[/abendbrot/i,'🥪'],[/hähnchen|hühn/i,'🍗'],
-[/milch/i,'🥛'],[/brot/i,'🍞'],[/äpfel|apfel/i,'🍎'],[/käse/i,'🧀']];
+[/obstsalat/i,'🍓'],[/beeren/i,'🫐'],[/cornflakes|müsli/i,'🥣'],[/suppe|eintopf|borschtsch/i,'🍲'],[/lasagne|tortellini/i,'🍝'],[/pelmeni|wareniki/i,'🥟'],[/bliny|dranniki|käsniki|syrniki/i,'🥞'],[/grenki/i,'🍞'],[/plov/i,'🍛'],[/lachs/i,'🐟'],[/würstchen|bratwurst/i,'🌭'],[/kötbular|köttbullar/i,'🧆'],[/pute/i,'🍗'],[/brötchen|baguette/i,'🥖'],[/spaghetti|nudel|pasta/i,'🍝'],[/fisch/i,'🐟'],[/grillgemüse|salat/i,'🥗'],[/reis/i,'🍚'],[/pizza/i,'🍕'],[/maultaschen/i,'🥟'],[/pfannkuchen/i,'🥞'],[/frikadell/i,'🍔'],[/rührei|ei\b/i,'🍳'],[/toast/i,'🍞'],[/abendbrot/i,'🥪'],[/hähnchen|hühn/i,'🍗'],
+[/kartoffel/i,'🥔'],[/tomate/i,'🍅'],[/nudel|pesto/i,'🍝'],[/buchweizen/i,'🍚'],[/mais/i,'🌽'],[/milch/i,'🥛'],[/brot/i,'🍞'],[/äpfel|apfel/i,'🍎'],[/käse/i,'🧀']];
 const ic=t=>{if(isHol(t))return '';for(const [r,e] of IC)if(r.test(t))return e;return ''};
 const lbl=t=>{const e=ic(t);return (e?`<span class="ic" aria-hidden="true">${e}</span>`:'')+esc(t)};
 const wd=d=>(d.getDay()+6)%7;
@@ -362,6 +364,13 @@ const REG=[[0,0,'08:00','Büro'],[0,2,'15:30','Fußball'],[0,4,'14:00','Logopäd
 [4,0,'16:00','Kinder abholen'],[4,3,'14:00','Geburtstag bei Freund'],[5,-1,'10:00','Wochenmarkt'],[5,2,'11:00','Spiel'],[5,1,'15:00','Treffen mit Freundin'],[6,4,'12:00','Kindergeburtstag'],[6,0,'09:00','Joggen']];
 // Essensplan – wie aus Google Sheets
 const MENU=[['Hühnersuppe','Frikadellen mit Kartoffelpüree'],['Spaghetti Bolognese','Rührei mit Salat'],['Fischstäbchen mit Kartoffeln','Pfannkuchen'],['Gemüsereis mit Hähnchen','Toast Hawaii'],['Selbstgemachte Pizza','Maultaschen'],['Linseneintopf','Grillgemüse mit Hähnchen'],['Ofenhähnchen','Abendbrot']];
+// Echter Essensplan aus dem Blatt „Menü“ (Datum · Frühstück · Mittag · Abend); ohne Verbindung gelten die Beispiele oben
+let mnDir=null,mnPlan={};try{mnDir=JSON.parse(localStorage.getItem('fp_menudir')||'null');mnPlan=JSON.parse(localStorage.getItem('fp_menu')||'{}')}catch(e){}
+const mealsOf=d=>mnDir?(mnPlan[key(d)]||{}):{m:MENU[wd(d)][0],a:MENU[wd(d)][1]};
+const MEALN={f:'Frühstück',m:'Mittag',a:'Abend'};
+const mealCell=d=>{const x=mealsOf(d),l=['m','a'].filter(k=>x[k]);
+  if(mnDir&&l.length===2)return l.map(k=>`<span class="ml"><small>${MEALN[k]}</small> ${lbl(x[k])}</span>`).join('');
+  const k=l[0];return k?`<small>${MEALN[k]} ${avgS(x[k])}</small>${lbl(x[k])}`:x.f?`<small>${MEALN.f}</small>${lbl(x.f)}`:'<span class="mno">Noch kein Essen geplant</span>'};
 
 let ref=mon(new Date()), view='w';
 const today=new Date();
@@ -404,7 +413,7 @@ function drawWeek(){
     const gap=n=>n?`<div style="flex:none;height:${n*25-3}px"></div>`:'',H=a=>a.map(x=>evHtml(x,d)).join('');
     h+=`<button class="day${t}${redDay(d)}" style="grid-row:${r};grid-column:1" data-d="${i}"><b>${d.getDate()}</b><span>${DN[i]}</span><em class="more" data-more="${i}"></em></button>`;
     h+=P.map((p,pi)=>`<div class="cell${t}${m?' one':''}" data-r="${i}" data-p="${pi}" style="grid-row:${r};grid-column:${pi+2};${pt}">${H(own(pi).filter(day))}${fT.length?gap(m-own(pi).filter(day).length+fT.length):''}${H(own(pi).filter(x=>!day(x)))}</div>`).join('');
-    h+=`<div class="cell${t}" style="grid-row:${r};grid-column:7"><button class="meal" data-d="${i}"><small>Mittag ${avgS(MENU[i][0])}</small>${lbl(MENU[i][0])}</button></div>`;
+    h+=`<div class="cell${t}" style="grid-row:${r};grid-column:7"><button class="meal" data-d="${i}">${mealCell(d)}</button></div>`;
     if(fam.length)h+=`<div class="famrow" data-r="${i}" style="grid-row:${r}">${H(fA)}${fQ.length?`<div class="ql">${H(fQ)}</div>`:''}${gap(m)}${H(fT)}</div>`;
   }
   document.getElementById('grid').innerHTML=h;markMore();
@@ -432,8 +441,8 @@ function draw(){
 }
 function openDay(d){
   const i=wd(d),ev=evOn(d);
-  document.getElementById('dbody').innerHTML=`<h3>${DL[i]}, ${d.getDate()}. ${MG[d.getMonth()]}</h3><p class="sub">Essensplan aus Google Sheets (Beispiel)</p>
-  <div class="mbig"><div><small>Mittag ${avgS(MENU[i][0])}</small><b>${lbl(MENU[i][0])}</b></div><div><small>Abend ${avgS(MENU[i][1])}</small><b>${lbl(MENU[i][1])}</b></div></div>
+  document.getElementById('dbody').innerHTML=`<h3>${DL[i]}, ${d.getDate()}. ${MG[d.getMonth()]}</h3>${mnDir?'':'<p class="sub">Essensplan (Beispiel)</p>'}
+  ${(x=>{const l=['f','m','a'].filter(k=>x[k]);return l.length?`<div class="mbig n${l.length}">${l.map(k=>`<div><small>${MEALN[k]} ${avgS(x[k])}</small><b>${lbl(x[k])}</b></div>`).join('')}</div>`:'<p class="sub">Für diesen Tag ist noch kein Essen geplant.</p>'})(mealsOf(d))}
   <div class="dl">${ev.length?ev.map(r=>`<div class="${evCls(r)}" style="--c:${r[1]<0?'var(--acc)':P[r[1]].c}"><small>${r[2]} · ${r.g&&!r.g.sel?'Ohne Zuordnung':r[1]<0?'Ganze Familie':P[r[1]].n}</small>${lbl(r[3])}</div>`).join(''):'<p class="sub">Keine Termine</p>'}</div>
   <button class="close" id="cls">Schließen</button>`;
   const dl=document.getElementById('dlg');dl.showModal();document.getElementById('cls').onclick=()=>dl.close();
@@ -470,7 +479,7 @@ document.getElementById('sform').addEventListener('submit',e=>{e.preventDefault(
 // Handy-Ansicht: Wochenliste + Tabs unten
 function drawAgenda(){
   let h='';for(let i=0;i<7;i++){const d=addD(ref,i),ev=evOn(d),t=key(d)===key(today);
-    h+=`<div class="ag${t?' agt':''}${redDay(d)}"${t?' id="agToday"':''}><button class="agh" data-d="${i}"><b>${DN[i]} ${d.getDate()}.${t?' · Heute':''}</b><span>${ic(MENU[i][0])} ${esc(MENU[i][0])} ${avg(MENU[i][0])?'★ '+avg(MENU[i][0]).toFixed(1).replace('.',','):''}</span></button>
+    h+=`<div class="ag${t?' agt':''}${redDay(d)}"${t?' id="agToday"':''}><button class="agh" data-d="${i}"><b>${DN[i]} ${d.getDate()}.${t?' · Heute':''}</b><span>${(t=>t?`${ic(t)} ${esc(t)} ${avg(t)?'★ '+avg(t).toFixed(1).replace('.',','):''}`:'')(mealsOf(d).m||mealsOf(d).a)}</span></button>
     <div class="agl">${ev.length?ev.map(r=>{const c=r[1]<0?'var(--acc)':P[r[1]].c;return `<button class="${evCls(r)}" style="--c:${c}" data-ev="${r.id}" data-dk="${key(d)}"><small>${r[2]} · ${r.g&&!r.g.sel?'Ohne Zuordnung':r[1]<0?'Ganze Familie':P[r[1]].e+' '+P[r[1]].n}</small>${lbl(r[3])}</button>`}).join(''):'<span class="agn">Keine Termine</span>'}</div></div>`}
   document.getElementById('agenda').innerHTML=h}
 document.getElementById('agenda').addEventListener('click',e=>{const v=e.target.closest('[data-ev]');if(v){if(v.dataset.ev[0]==='h'){const [y,m,d]=v.dataset.dk.split('-').map(Number);openDay(new Date(y,m-1,d))}else openEv(v.dataset.ev,v.dataset.dk);return}const b=e.target.closest('[data-d]');if(b)openDay(addD(ref,+b.dataset.d))});
@@ -497,6 +506,7 @@ const SLOTS=[[-1,'Familie (alle)'],[0,'Papa'],[1,'Mama'],[2,'Kind 1'],[3,'Kind 2
 const gMapOk=()=>Object.values(gMap).some(Boolean);
 let gMap={};try{gMap=JSON.parse(localStorage.getItem('fp_calmap')||'{}')}catch(e){}
 const gbtn=document.getElementById('gbtn');
+const noteTxt=()=>mnDir?'Echte Termine und echter Essensplan. Aufgaben und Einkauf noch Beispieldaten.':'Echte Daten aus Google Kalender. Aufgaben, Menü und Einkauf noch Beispieldaten.';
 // Namen im Titel des Familienkalenders, z. B. „Papa: Zahnarzt“ → Spalte Papa. Nur auf diesem Gerät gespeichert, nicht im Code.
 let gAli={0:'Papa',1:'Mama'};try{gAli=JSON.parse(localStorage.getItem('fp_alias')||'null')||gAli}catch(e){}
 const aliases=p=>(gAli[p]||'').split(',').map(x=>x.trim()).filter(Boolean);
@@ -530,7 +540,7 @@ function gInit(){if(gClient)return true;
   if(!(window.google&&google.accounts&&google.accounts.oauth2)){gErr(location.hostname.endsWith('github.io')?'Google-Anmeldung lädt noch – bitte gleich nochmal tippen':'Google-Anmeldung funktioniert nur unter real-badmf.github.io');return false}
   gClient=google.accounts.oauth2.initTokenClient({client_id:G_CLIENT,scope:G_SCOPE,callback:r=>{
     if(r.error){gErr(r.error);return}gTok=r.access_token;gDrive=(r.scope||'').includes(G_DRIVE);gExp=Date.now()+(r.expires_in-60)*1000;
-    try{localStorage.setItem('fp_gwas','1')}catch(e){}gAfterLogin();if(gPending){const f=gPending;gPending=null;f()}else syncPhotos()}});return true}
+    try{localStorage.setItem('fp_gwas','1')}catch(e){}gAfterLogin();if(gPending){const f=gPending;gPending=null;f()}else syncPhotos();syncMenu()}});return true}
 function gLogin(silent){if(!gInit())return;gReq({prompt:silent?'':'select_account'})}
 async function gApi(path,opt={}){
   if(!gTok||Date.now()>gExp){gStatus('Google: bitte antippen',false);throw new Error('Anmeldung abgelaufen – einmal auf den Bildschirm tippen')}
@@ -541,7 +551,7 @@ async function gAfterLogin(){
   try{const l=await gApi('users/me/calendarList?minAccessRole=reader&maxResults=100');gCals=(l.items||[]).map(c=>({id:c.id,n:c.summaryOverride||c.summary,role:c.accessRole}));
     const mapped=Object.values(gMap).filter(Boolean);
     if(!mapped.length){gStatus('Google: Kalender zuordnen',true);openGSettings(true);return}
-    gOn=true;gRange=null;gStatus('✓ Google',true);document.getElementById('note').textContent='Echte Daten aus Google Kalender. Aufgaben, Menü und Einkauf noch Beispieldaten.';draw()}
+    gOn=true;gRange=null;gStatus('✓ Google',true);document.getElementById('note').textContent=noteTxt();draw()}
   catch(err){gErr(err)}}
 function ensureRange(){
   const st=view==='w'?ref:mon(new Date(ref.getFullYear(),ref.getMonth(),1)),en=addD(st,view==='w'?7:42);
@@ -617,14 +627,14 @@ function openGSettings(first,actor){
   <h3 style="margin-top:10px;font-size:20px">Stichwörter</h3><p class="sub" style="margin:0 0 6px">Kommt ein Stichwort im Titel vor, wird der Termin automatisch zugeordnet, z. B. „Fußball“. Mehrere mit Komma trennen.</p>
   ${[0,1,2,3,4,-1].map(i=>`<label class="gsl"><span>${i<0?'👪 Alle':P[i].e+' '+esc(P[i].n)}</span><input data-rul="${i}" value="${esc(gRul[i]||'')}" placeholder="${i<0?'z. B. Urlaub, Ferien':'z. B. Fußball, Training'}"></label>`).join('')}
   <button class="asub" style="--c:var(--acc)">Speichern</button>
-  ${first?'':'<button type="button" class="ecan" id="gpin">PINs ändern</button><button type="button" class="ecan" id="gfoto">Diashow mit Fotos</button>'}
+  ${first?'':'<button type="button" class="ecan" id="gpin">PINs ändern</button><button type="button" class="ecan" id="gfoto">Diashow mit Fotos</button><button type="button" class="ecan" id="gmenu">Essensplan aus Google Tabellen</button>'}
   <div class="arow"><button type="button" class="edel" id="gout">Abmelden</button><button type="button" class="ecan" id="ecan">Abbrechen</button></div></form>`);
   document.getElementById('ecan').onclick=dlgClose;
-  if(!first){document.getElementById('gpin').onclick=()=>openPins(actor);document.getElementById('gfoto').onclick=openPhotos}
-  document.getElementById('gout').onclick=()=>{if(gTok&&window.google)google.accounts.oauth2.revoke(gTok,()=>{});gTok=null;gOn=false;GEV=[];photosOff();try{localStorage.removeItem('fp_gwas')}catch(e){}gStatus('Mit Google verbinden',false);document.getElementById('note').textContent='Beispieldaten. Nach „Mit Google verbinden“ werden die echten Kalender angezeigt.';dlgClose();draw()};
+  if(!first){document.getElementById('gpin').onclick=()=>openPins(actor);document.getElementById('gfoto').onclick=openPhotos;document.getElementById('gmenu').onclick=openMenu}
+  document.getElementById('gout').onclick=()=>{if(gTok&&window.google)google.accounts.oauth2.revoke(gTok,()=>{});gTok=null;gOn=false;GEV=[];menuOff();photosOff();try{localStorage.removeItem('fp_gwas')}catch(e){}gStatus('Mit Google verbinden',false);document.getElementById('note').textContent='Beispieldaten. Nach „Mit Google verbinden“ werden die echten Kalender angezeigt.';dlgClose();draw()};
   document.getElementById('gsf').addEventListener('submit',e=>{e.preventDefault();gMap={};e.target.querySelectorAll('[data-slot]').forEach(s=>{if(s.value)gMap[s.dataset.slot]=s.value});gAli={};e.target.querySelectorAll('[data-ali]').forEach(x=>{if(x.value.trim())gAli[x.dataset.ali]=x.value.trim()});gRul={};e.target.querySelectorAll('[data-rul]').forEach(x=>{if(x.value.trim())gRul[x.dataset.rul]=x.value.trim()});try{localStorage.setItem('fp_alias',JSON.stringify(gAli));localStorage.setItem('fp_rules',JSON.stringify(gRul))}catch(err){}applyNames();drawTasks();
     try{localStorage.setItem('fp_calmap',JSON.stringify(gMap))}catch(e){}dlgClose();
-    if(Object.keys(gMap).length){gOn=true;gRange=null;gStatus('✓ Google',true);document.getElementById('note').textContent='Echte Daten aus Google Kalender. Aufgaben, Menü und Einkauf noch Beispieldaten.';draw()}})}
+    if(Object.keys(gMap).length){gOn=true;gRange=null;gStatus('✓ Google',true);document.getElementById('note').textContent=noteTxt();draw()}})}
 gbtn.onclick=()=>{if(!gTok||Date.now()>gExp){gLogin(!!gMapOk());return}askPin([0,1],'Einstellungen: nur Eltern',a=>openGSettings(false,a))};
 // abgelaufene Anmeldung beim nächsten Antippen still erneuern (braucht eine Berührung, sonst blockiert der Browser das Fenster)
 document.addEventListener('pointerdown',e=>{if(e.target.closest('#gbtn'))return;let was=false;try{was=localStorage.getItem('fp_gwas')==='1'}catch(e){}
@@ -635,6 +645,7 @@ setInterval(()=>{if(gOn&&gTok&&Date.now()<gExp){gRange=null;draw()}},5*60000);
 const pad=n=>String(n).padStart(2,'0');
 function tick(){const d=new Date();
   if(key(d)!==key(today)){const cur=key(mon(ref))===key(mon(today));today.setTime(d.getTime()); // neuer Tag: „Heute“ mitnehmen
+    buildLog();
     if(cur)ref=view==='w'?mon(today):new Date(today.getFullYear(),today.getMonth(),1);draw()}
   const t=pad(d.getHours())+':'+pad(d.getMinutes());
   document.getElementById('clock').textContent=t;document.getElementById('nclock').textContent=t;
@@ -839,12 +850,19 @@ function editEv(actor){const r=evCur,par=actor<2,c=r[1]<0?'var(--acc)':P[r[1]].c
 
 // Essensprotokoll mit Bewertungen (später ein eigenes Blatt in Google Sheets → Grundlage für Menüvorschläge)
 const MLOG=[];
-{const seed=[[2,5,4,3,4],[4,3,5,5,0],[3,4,2,4,5],[5,5,5,4,3]];
+function seedLog(){const seed=[[2,5,4,3,4],[4,3,5,5,0],[3,4,2,4,5],[5,5,5,4,3]];
  for(let k=21;k>=0;k--){const d=addD(new Date(today.getFullYear(),today.getMonth(),today.getDate()),-k),w=wd(d);
   ['Mittag','Abend'].forEach((m,mi)=>{const e={dk:key(d),d,m,dish:MENU[w][mi],r:{}};
     if(k>0){const sd=seed[(k+mi)%4];[0,1,2,3].forEach(p=>{if((k+p)%3)e.r[p]=Math.max(1,sd[(w+p)%5]||3)})}
     MLOG.push(e)})}}
-const rated=dish=>MLOG.filter(e=>e.dish===dish).flatMap(e=>Object.values(e.r));
+// Bewertungen echter Gerichte: vorerst nur auf diesem Gerät gespeichert
+let mnRate={};try{mnRate=JSON.parse(localStorage.getItem('fp_rates')||'{}')}catch(e){}
+const rKey=e=>e.dk+'|'+e.m+'|'+e.dish;
+function buildLog(){MLOG.length=0;if(!mnDir){seedLog();return}
+  const t0=new Date(today.getFullYear(),today.getMonth(),today.getDate());
+  Object.keys(mnPlan).map(k=>{const [y,m,d]=k.split('-').map(Number);return [new Date(y,m-1,d),k]}).filter(x=>x[0]<=t0).sort((a,b)=>a[0]-b[0]).forEach(([d,k])=>['f','m','a'].forEach(q=>{const dish=mnPlan[k][q];if(!dish)return;const e={dk:k,d,m:MEALN[q],dish};e.r=mnRate[rKey(e)]||{};MLOG.push(e)}))}
+buildLog();
+const rated=dish=>MLOG.filter(e=>e.dish.toLowerCase()===dish.toLowerCase()).flatMap(e=>Object.values(e.r));
 const avg=dish=>{const a=rated(dish);return a.length?a.reduce((x,y)=>x+y,0)/a.length:0};
 const avgS=dish=>{const a=avg(dish);return a?`<span class="avg">★ ${a.toFixed(1).replace('.',',')}</span>`:''};
 const dLbl=d=>key(d)===key(today)?'Heute':key(d)===key(addD(today,-1))?'Gestern':`${DN[wd(d)]}, ${d.getDate()}.${d.getMonth()+1}.`;
@@ -852,14 +870,14 @@ function stars(e,i){const v=e.r[meP]||0;return `<span class="stars" role="group"
 function mealBlock(){
   if(!PIN[meP])return `<h3 style="margin-top:18px">Essen heute</h3>`+MLOG.filter(e=>e.dk===key(today)).map(e=>`<div class="ev" style="--c:var(--hot)"><small>${e.m}</small>${lbl(e.dish)}</div>`).join('');
   const list=MLOG.map((e,i)=>[e,i]).filter(([e])=>e.d>=addD(today,-3)).reverse();
-  return `<h3 style="margin-top:18px">Essen bewerten</h3><div class="rlist">${list.map(([e,i])=>`<div class="rrow"><div class="rtx"><small>${dLbl(e.d)} · ${e.m}</small>${lbl(e.dish)}</div>${stars(e,i)}</div>`).join('')}</div>`}
+  return `<h3 style="margin-top:18px">Essen bewerten</h3><div class="rlist">${list.map(([e,i])=>`<div class="rrow"><div class="rtx"><small>${dLbl(e.d)} · ${e.m}</small>${lbl(e.dish)}</div>${stars(e,i)}</div>`).join('')||'<p class="sub" style="margin:0">Noch nichts zu bewerten</p>'}</div>`}
 function mlogBlock(){
   const dishes=[...new Set(MLOG.map(e=>e.dish))].map(d=>[d,avg(d)]).filter(x=>x[1]).sort((a,b)=>b[1]-a[1]).slice(0,3);
   const last=MLOG.filter(e=>e.d<=today).slice(-12).reverse();
-  return `<h3 style="margin-top:18px">Essensprotokoll</h3><p class="sub" style="margin:0 0 6px">Lieblingsessen: ${dishes.map(([d,a])=>`${lbl(d)} ${a.toFixed(1).replace('.',',')}★`).join(' · ')}</p>
+  return `<h3 style="margin-top:18px">Essensprotokoll</h3><p class="sub" style="margin:0 0 6px">${dishes.length?'Lieblingsessen: '+dishes.map(([d,a])=>`${lbl(d)} ${a.toFixed(1).replace('.',',')}★`).join(' · '):'Noch keine Bewertungen'}</p>
   <ul class="log mlog">${last.map(e=>`<li><span class="lt">${dLbl(e.d)} ${e.m}</span>${lbl(e.dish)} <span class="rv">${Object.entries(e.r).map(([p,n])=>`<b style="color:${P[p].c}">${P[p].n} ${n}★</b>`).join(' ')||'<span class="lt">noch nicht bewertet</span>'}</span></li>`).join('')}</ul>`}
 meEl.addEventListener('click',e=>{const b=e.target.closest('[data-rate]');if(!b)return;const [i,n]=b.dataset.rate.split(':').map(Number),en=MLOG[i];
-  const old=en.r[meP];en.r[meP]=n;addLog(meP,`${old?'Bewertung geändert':'bewertet'}: ${en.dish} (${dLbl(en.d)}, ${en.m}) mit ${n} von 5 Sternen`);
+  const old=en.r[meP];en.r[meP]=n;if(mnDir){mnRate[rKey(en)]=en.r;try{localStorage.setItem('fp_rates',JSON.stringify(mnRate))}catch(err){}}addLog(meP,`${old?'Bewertung geändert':'bewertet'}: ${en.dish} (${dLbl(en.d)}, ${en.m}) mit ${n} von 5 Sternen`);
   b.parentNode.querySelectorAll('button').forEach((x,k)=>{x.classList.toggle('on',k<n)});b.classList.remove('pop');void b.offsetWidth;b.classList.add('pop');
   const lg=document.getElementById('log');if(lg)lg.innerHTML=logHtml();const ml=meEl.querySelector('.mlog');if(ml){const t=document.createElement('div');t.innerHTML=mlogBlock();ml.replaceWith(t.querySelector('.mlog'))}
   draw()});
@@ -922,9 +940,12 @@ const PH_MAX=300;let phDir=null,phBusy=false,phMsg='',phIds=[];try{phDir=JSON.pa
 const pdb=new Promise((ok,no)=>{const r=indexedDB.open('fp_photos',1);r.onupgradeneeded=()=>r.result.createObjectStore('p',{keyPath:'id'});r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});pdb.catch(()=>{});
 const pdo=async(mode,f)=>{const db=await pdb;return new Promise((ok,no)=>{const t=db.transaction('p',mode),r=f(t.objectStore('p'));t.oncomplete=()=>ok(r&&r.result);t.onerror=t.onabort=()=>no(t.error)})};
 const phLoad=async()=>{try{phIds=(await pdo('readonly',o=>o.getAll())).filter(x=>!x.bad).map(x=>x.id)}catch(e){phIds=[]}};phLoad();
-async function dApi(path,raw){const r=await fetch('https://www.googleapis.com/drive/v3/'+path,{headers:{Authorization:'Bearer '+gTok}});
+// Drive-Zugriff nur behalten, solange Diashow oder Essensplan ihn brauchen
+function driveFree(){if(phDir||mnDir)return;wantDrive=false;gDrive=false;try{localStorage.removeItem('fp_drive')}catch(e){}}
+const driveNo=()=>{if(!phDir&&!mnDir){wantDrive=false;try{localStorage.removeItem('fp_drive')}catch(e){}}};
+async function dApi(path,raw,base='https://www.googleapis.com/drive/v3/'){const r=await fetch(base+path,{headers:{Authorization:'Bearer '+gTok}});
   if(r.ok)return raw?r.blob():r.json();const j=await r.json().catch(()=>({})),m=(j.error&&j.error.message)||'HTTP '+r.status;
-  throw new Error(/has not been used|is disabled|accessNotConfigured/i.test(m+JSON.stringify(j))?'Die Google Drive API ist im Google-Cloud-Projekt noch nicht aktiviert.':m)}
+  throw new Error(/has not been used|is disabled|accessNotConfigured/i.test(m+JSON.stringify(j))?`Die Google ${base.includes('sheets')?'Sheets':'Drive'} API ist im Google-Cloud-Projekt noch nicht aktiviert.`:m)}
 async function shrink(blob){const b=await createImageBitmap(blob),k=Math.min(1,1920/Math.max(b.width,b.height)),mk=(w,h)=>{const c=document.createElement('canvas');c.width=Math.max(1,Math.round(w));c.height=Math.max(1,Math.round(h));c.getContext('2d').drawImage(b,0,0,c.width,c.height);return c};
   const big=mk(b.width*k,b.height*k),out=await new Promise(ok=>big.toBlob(ok,'image/jpeg',.85)),bg=mk(12,8).toDataURL('image/jpeg',.7),ar=b.width/b.height;b.close();if(!out)throw new Error('Bild');return {blob:out,bg,ar}}
 async function syncPhotos(){if(phBusy||!phDir||!gDrive||!gTok||Date.now()>gExp||isPhone.matches)return;phBusy=true;const dir=phDir.id;
@@ -940,7 +961,7 @@ async function syncPhotos(){if(phBusy||!phDir||!gDrive||!gTok||Date.now()>gExp||
     phSay(l.length?`${phIds.length} Fotos bereit${bad?`, ${bad} übersprungen (Format nicht lesbar, z. B. HEIC)`:''}.`:'In diesem Ordner sind noch keine Fotos.')}
   catch(e){phSay('Fehler: '+(e.message||e))}finally{phBusy=false}}
 function phSay(t){phMsg=t;const e=document.getElementById('phmsg');if(e)e.textContent=t}
-function photosOff(){phDir=null;phIds=[];wantDrive=false;gDrive=false;phMsg='';try{localStorage.removeItem('fp_photodir');localStorage.removeItem('fp_drive')}catch(e){}pdo('readwrite',o=>o.clear()).catch(()=>{})}
+function photosOff(){phDir=null;phIds=[];phMsg='';try{localStorage.removeItem('fp_photodir')}catch(e){}driveFree();pdo('readwrite',o=>o.clear()).catch(()=>{})}
 async function openPhotos(){
   dlgOpen(`<form class="addf" id="phf"><h3>Diashow mit Fotos</h3><p class="sub" style="margin:0">Nach 2 Minuten ohne Berührung zeigt das Tablet Fotos aus einem Google-Drive-Ordner. Der Ordner muss für dieses Konto freigegeben sein.</p>
   <div id="phb" class="addf"></div><p class="sub" id="phmsg" style="margin:0" aria-live="polite">${esc(phMsg)}</p>
@@ -948,7 +969,7 @@ async function openPhotos(){
   document.getElementById('ecan').onclick=dlgClose;if(phDir)document.getElementById('phoff').onclick=()=>{photosOff();dlgClose()};
   const b=document.getElementById('phb');
   if(!gDrive||!gTok||Date.now()>gExp){b.innerHTML='<button type="button" class="asub" id="phc" style="--c:var(--acc)">Google Drive verbinden (nur lesen)</button>';
-    document.getElementById('phc').onclick=()=>{if(!gInit())return;wantDrive=true;try{localStorage.setItem('fp_drive','1')}catch(e){}gPending=()=>{if(!gDrive){phMsg='Der Zugriff auf Google Drive wurde nicht erlaubt.';wantDrive=false;try{localStorage.removeItem('fp_drive')}catch(e){}}openPhotos()};gReq({prompt:''})};return}
+    document.getElementById('phc').onclick=()=>{if(!gInit())return;wantDrive=true;try{localStorage.setItem('fp_drive','1')}catch(e){}gPending=()=>{if(!gDrive){phMsg='Der Zugriff auf Google Drive wurde nicht erlaubt.';driveNo()}openPhotos()};gReq({prompt:''})};return}
   phSay('Ordner werden gesucht …');
   try{const q=encodeURIComponent("mimeType='application/vnd.google-apps.folder' and trashed=false"),l=(await dApi(`files?q=${q}&orderBy=name&pageSize=200&fields=files(id,name)`)).files||[];if(!document.getElementById('phb'))return;
     if(!l.length){phSay('Kein Ordner gefunden. Bitte zuerst einen Drive-Ordner für dieses Konto freigeben.');return}
@@ -957,6 +978,46 @@ async function openPhotos(){
     document.getElementById('phf').onsubmit=e=>{e.preventDefault();const x=l.find(f=>f.id===document.getElementById('phs').value);phDir={id:x.id,n:x.name};try{localStorage.setItem('fp_photodir',JSON.stringify(phDir))}catch(err){}if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();phSay('Fotos werden geladen …');syncPhotos()}}
   catch(e){phSay('Fehler: '+(e.message||e))}}
 setInterval(syncPhotos,30*60000);
+
+// ===== Essensplan: Blatt „Menü“ in einer Google-Tabelle, nur lesen =====
+let mnBusy=false,mnMsg='';const mnSay=t=>{mnMsg=t;const e=document.getElementById('mnmsg');if(e)e.textContent=t};
+function mnDate(v){const mk=(y,m,d)=>{const x=new Date(y,m-1,d);return x.getMonth()===m-1&&x.getDate()===d?x:null};
+  if(typeof v==='number'&&v>20000){const u=new Date(Date.UTC(1899,11,30)+Math.floor(v)*864e5);return new Date(u.getUTCFullYear(),u.getUTCMonth(),u.getUTCDate())}
+  const t=String(v||'');let q=t.match(/(\d{4})-(\d{1,2})-(\d{1,2})/);if(q)return mk(+q[1],+q[2],+q[3]);
+  q=t.match(/(\d{1,2})\.\s*(\d{1,2})\.?\s*(\d{4}|\d{2})?/);if(!q)return null;if(q[3])return mk(+q[3]<100?2000+ +q[3]:+q[3],+q[2],+q[1]);
+  const y=today.getFullYear();return [y-1,y,y+1].map(a=>mk(a,+q[2],+q[1])).filter(Boolean).sort((a,b)=>Math.abs(a-today)-Math.abs(b-today))[0]||null}
+function parseMenu(rows){const hi=rows.slice(0,6).findIndex(r=>r.some(c=>/^datum/i.test(String(c).trim())));if(hi<0)throw new Error('Auf dem Blatt „Menü“ fehlt die Spalte „Datum“.');
+  const col=re=>rows[hi].findIndex(c=>re.test(String(c).trim())),c={d:col(/^datum/i),f:col(/^frühst/i),m:col(/^mittag/i),a:col(/^abend/i)};
+  if(c.m<0&&c.a<0)throw new Error('Auf dem Blatt „Menü“ fehlen die Spalten „Mittag“ und „Abend“.');
+  const out={};let bad=0;for(const r of rows.slice(hi+1)){const v={};for(const k of ['f','m','a']){const t=c[k]<0?'':String(r[c[k]]??'').trim();if(t)v[k]=t.slice(0,120)}if(!Object.keys(v).length)continue;
+    const d=mnDate(r[c.d]);if(!d){bad++;continue}out[key(d)]={...out[key(d)],...v}}
+  return {out,bad}}
+async function syncMenu(){if(mnBusy||!mnDir||!gDrive||!gTok||Date.now()>gExp)return;if(meEl.classList.contains('on')){setTimeout(syncMenu,65000);return}
+  mnBusy=true;const id=mnDir.id,S='https://sheets.googleapis.com/v4/spreadsheets/';
+  try{const j=await dApi(`${encodeURIComponent(id)}?fields=sheets.properties.title`,false,S),tab=(j.sheets||[]).map(x=>x.properties.title).find(t=>/^(menü|menu|menue|essensplan|speiseplan|wochenplan)$/i.test(t.trim()));
+    if(!tab)throw new Error('In dieser Tabelle gibt es noch kein Blatt mit dem Namen „Menü“.');
+    const v=await dApi(`${encodeURIComponent(id)}/values/${encodeURIComponent("'"+tab.replace(/'/g,"''")+"'")}?valueRenderOption=UNFORMATTED_VALUE&dateTimeRenderOption=SERIAL_NUMBER`,false,S),{out,bad}=parseMenu(v.values||[]);
+    if(!mnDir||mnDir.id!==id)return;mnPlan=out;try{localStorage.setItem('fp_menu',JSON.stringify(out))}catch(e){}
+    buildLog();if(gOn)document.getElementById('note').textContent=noteTxt();draw();const n=Object.keys(out).length;
+    mnSay(`${n} ${n===1?'Tag':'Tage'} geladen${bad?`, ${bad} ${bad===1?'Zeile':'Zeilen'} ohne lesbares Datum übersprungen`:''}.`)}
+  catch(e){mnSay('Fehler: '+(e.message||e))}finally{mnBusy=false}}
+function menuOff(){mnDir=null;mnPlan={};mnMsg='';try{localStorage.removeItem('fp_menudir');localStorage.removeItem('fp_menu')}catch(e){}driveFree();buildLog()}
+async function openMenu(){
+  dlgOpen(`<form class="addf" id="mnf"><h3>Essensplan</h3><p class="sub" style="margin:0">Die Tabelle braucht ein Blatt „Menü“ mit den Spalten Datum, Mittag und Abend, auf Wunsch auch Frühstück. Das Tablet liest nur und ändert nichts.</p>
+  <div id="mnb" class="addf"></div><p class="sub" id="mnmsg" style="margin:0" aria-live="polite">${esc(mnMsg)}</p>
+  ${mnDir?'<button type="button" class="edel" id="mnoff">Verbindung trennen</button>':''}<button type="button" class="ecan" id="ecan">Schließen</button></form>`);
+  document.getElementById('ecan').onclick=dlgClose;if(mnDir)document.getElementById('mnoff').onclick=()=>{menuOff();if(gOn)document.getElementById('note').textContent=noteTxt();dlgClose();draw()};
+  const b=document.getElementById('mnb');
+  if(!gDrive||!gTok||Date.now()>gExp){b.innerHTML='<button type="button" class="asub" id="mnc" style="--c:var(--acc)">Google Drive verbinden (nur lesen)</button>';
+    document.getElementById('mnc').onclick=()=>{if(!gInit())return;wantDrive=true;try{localStorage.setItem('fp_drive','1')}catch(e){}gPending=()=>{if(!gDrive){mnMsg='Der Zugriff auf Google Drive wurde nicht erlaubt.';driveNo()}openMenu()};gReq({prompt:''})};return}
+  mnSay('Tabellen werden gesucht …');
+  try{const q=encodeURIComponent("mimeType='application/vnd.google-apps.spreadsheet' and trashed=false"),l=(await dApi(`files?q=${q}&orderBy=name&pageSize=200&fields=files(id,name,ownedByMe,owners(displayName))`)).files||[];if(!document.getElementById('mnb'))return;
+    if(!l.length){mnSay('Keine Google-Tabelle gefunden. Bitte zuerst eine für dieses Konto freigeben. Excel-Dateien müssen als Google-Tabelle gespeichert sein.');return}
+    b.innerHTML=`<label class="gsl"><span>📄 Tabelle</span><select id="mns">${l.map(f=>`<option value="${esc(f.id)}"${mnDir&&mnDir.id===f.id?' selected':''}>${esc(f.name)}${f.ownedByMe===false&&f.owners&&f.owners[0]?` (von ${esc(f.owners[0].displayName)})`:''}</option>`).join('')}</select></label><button class="asub" style="--c:var(--acc)">Speichern und laden</button>`;
+    mnSay(mnDir?mnMsg||`${Object.keys(mnPlan).length} Tage geladen.`:'');if(mnMsg==='Tabellen werden gesucht …')mnSay('');
+    document.getElementById('mnf').onsubmit=e=>{e.preventDefault();const x=l.find(f=>f.id===document.getElementById('mns').value);if(!mnDir||mnDir.id!==x.id)mnPlan={};mnDir={id:x.id,n:x.name};try{localStorage.setItem('fp_menudir',JSON.stringify(mnDir))}catch(err){}buildLog();draw();mnSay('Essensplan wird geladen …');syncMenu()}}
+  catch(e){mnSay('Fehler: '+(e.message||e))}}
+setInterval(syncMenu,10*60000);
 
 // Ablauf: 2 min ohne Berührung → tagsüber Diashow, 22–6 Uhr Nachtbild. Antippen führt immer zum Kalender.
 const IDLE=2*60000,SLIDE=12000,isNightT=()=>{const h=new Date().getHours();return h>=22||h<6};

@@ -506,7 +506,7 @@ let gFile=false,rtId=null;try{rtId=localStorage.getItem('fp_ratefile')}catch(e){
 let wantFile=!!rtId;
 const gReq=o=>gClient.requestAccessToken({...o,scope:G_SCOPE+(wantDrive?' '+G_DRIVE:'')+(wantFile?' '+G_FILE:'')});
 let gTok=null,gExp=0,gClient=null,gCals=[],gRange=null,gLoading=false,gPending=null;
-const SLOTS=[[-1,'Familie (alle)'],[0,'Papa'],[1,'Mama'],[2,'Kind 1'],[3,'Kind 2'],[4,'Kind 3']];
+const SLOTS=[[-1,'Familie (alle)'],[0,'Papa'],[1,'Mama'],[2,'Kind 1'],[3,'Kind 2'],[4,'Kind 3'],[-2,'Alexa (Sprache)']];
 const gMapOk=()=>Object.values(gMap).some(Boolean);
 let gMap={};try{gMap=JSON.parse(localStorage.getItem('fp_calmap')||'{}')}catch(e){}
 const gbtn=document.getElementById('gbtn');
@@ -625,7 +625,7 @@ unb.onclick=()=>askPin([0,1],'Termine zuordnen: nur Eltern',openAssign);
 
 function openGSettings(first,actor){
   dlgOpen(`<form class="addf" id="gsf"><h3>Google-Kalender zuordnen</h3><p class="sub" style="margin:0 0 6px">${first?'Angemeldet. ':''}Welcher Kalender gehört zu wem? Es werden nur Kalender angezeigt, die für dieses Konto freigegeben sind.</p>
-  ${SLOTS.map(([k,n])=>`<label class="gsl"><span>${k<0?'👪':P[k].e} ${n}</span><select data-slot="${k}"><option value="">– keiner –</option>${gCals.map(c=>`<option value="${esc(c.id)}"${gMap[k]===c.id?' selected':''}>${esc(c.n)}${['owner','writer'].includes(c.role)?'':' (nur lesen)'}</option>`).join('')}</select></label>`).join('')}
+  ${SLOTS.map(([k,n])=>`<label class="gsl"><span>${k===-2?'🎙️':k<0?'👪':P[k].e} ${n}</span><select data-slot="${k}"><option value="">– keiner –</option>${gCals.map(c=>`<option value="${esc(c.id)}"${gMap[k]===c.id?' selected':''}>${esc(c.n)}${['owner','writer'].includes(c.role)?'':' (nur lesen)'}</option>`).join('')}</select></label>`).join('')}
   <h3 style="margin-top:10px;font-size:20px">Namen im Familienkalender</h3><p class="sub" style="margin:0 0 6px">Steht ein Name vorne im Titel (z. B. „Max: Fußball“), kommt der Termin in die Spalte dieser Person. Mehrere Schreibweisen mit Komma trennen. Wird nur auf diesem Gerät gespeichert.</p>
   ${P.map((p,i)=>`<label class="gsl"><span>${p.e} ${PN[i]}</span><input data-ali="${i}" value="${esc(gAli[i]||'')}" placeholder="z. B. ${i<2?p.n:'Vorname'}" aria-label="Namen für ${p.n}"></label>`).join('')}
   <h3 style="margin-top:10px;font-size:20px">Stichwörter</h3><p class="sub" style="margin:0 0 6px">Kommt ein Stichwort im Titel vor, wird der Termin automatisch zugeordnet, z. B. „Fußball“. Mehrere mit Komma trennen.</p>

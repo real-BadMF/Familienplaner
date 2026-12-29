@@ -78,7 +78,7 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:12px;padding:10p
 .nav{width:44px;height:44px;border-radius:50%;background:var(--soft);font-size:22px;font-weight:700}
 .tbtn{min-height:44px;padding:0 16px;border-radius:999px;background:var(--soft);font-weight:700}
 #grid{display:grid;grid-template-columns:58px repeat(5,minmax(0,1fr)) minmax(0,1.1fr);grid-template-rows:auto repeat(7,minmax(0,1fr))}
-@media(max-width:999px){#grid{min-width:860px;grid-template-rows:auto}}
+@media(max-width:999px){#grid{grid-template-rows:auto}}
 .hd{padding:4px 6px 6px;font-weight:800;font-size:15px;white-space:nowrap;overflow:hidden;display:flex;align-items:center;gap:8px;border-bottom:3px solid var(--c,var(--line))}
 .dot{width:12px;height:12px;border-radius:50%;background:var(--c);flex:none}
 .day{padding:6px;border-bottom:1px solid var(--line);text-align:left}
@@ -231,7 +231,6 @@ dialog::backdrop{background:rgba(5,15,12,.55)}
 .stars button.on{color:#ffb400}
 .mlog .rv{display:block;font-size:13px}.mlog .rv b{margin-right:8px}
 #grid,#month,#agenda{touch-action:pan-y pinch-zoom}
-@media(min-width:701px) and (max-width:999px){#grid{touch-action:auto}}
 #unb{background:#fff1d6;color:#7a4b00}#unb[hidden]{display:none}
 .ev.un{background:#fff6e3!important;border:1px dashed #d99a1c!important;border-left:4px solid #d99a1c!important}
 .asr{border:1px solid var(--line);border-radius:14px;padding:10px;display:flex;flex-direction:column;gap:6px}.asr small{color:var(--mute)}
@@ -641,8 +640,10 @@ function openGSettings(first,actor){
     if(Object.keys(gMap).length){gOn=true;gRange=null;gStatus('✓ Google',true);document.getElementById('note').textContent=noteTxt();draw()}})}
 gbtn.onclick=()=>{if(!gTok||Date.now()>gExp){gLogin(!!gMapOk());return}askPin([0,1],'Einstellungen: nur Eltern',a=>openGSettings(false,a))};
 // abgelaufene Anmeldung beim nächsten Antippen still erneuern (braucht eine Berührung, sonst blockiert der Browser das Fenster)
-document.addEventListener('pointerdown',e=>{if(e.target.closest('#gbtn'))return;let was=false;try{was=localStorage.getItem('fp_gwas')==='1'}catch(e){}
-  if(was&&(!gTok||Date.now()>gExp)&&gInit())gReq({prompt:''})},{capture:true});
+// erst nach dem Loslassen: ein Fenster mitten in der Berührung würde das Wischen abbrechen
+let gRenT=0;function gRenew(){let was=false;try{was=localStorage.getItem('fp_gwas')==='1'}catch(e){}
+  if(was&&(!gTok||Date.now()>gExp)&&Date.now()-gRenT>4000&&gInit()){gRenT=Date.now();gReq({prompt:''})}}
+document.addEventListener('click',e=>{if(e.isTrusted&&!e.target.closest('#gbtn'))gRenew()},{capture:true});
 setInterval(()=>{if(gOn&&gTok&&Date.now()<gExp){gRange=null;draw()}},5*60000);
 
 // Uhr und Nachtmodus
@@ -889,14 +890,17 @@ meEl.addEventListener('click',e=>{const b=e.target.closest('[data-rate]');if(!b)
 function logHtml(){return LOG.length?LOG.map(l=>`<li><span class="lt">${l.t}</span><b style="color:${l.a<0?'var(--mute)':P[l.a].c}">${l.a<0?'Unbekannt':P[l.a].n}</b> ${esc(l.x)}</li>`).join(''):'<li class="lt">Noch keine Einträge</li>'}
 
 // Wochen/Monate mit dem Finger blättern: nach links = weiter, nach rechts = zurück
-{const cal=document.getElementById('grid').closest('.pane'),sc=document.getElementById('grid').parentNode;let sw=null,block=0;
- const free=()=>sc.offsetParent===null||sc.scrollWidth<=sc.clientWidth+2;
- cal.addEventListener('touchstart',e=>{sw=e.touches.length===1&&free()?{x:e.touches[0].clientX,y:e.touches[0].clientY,t:Date.now()}:null},{passive:true});
- cal.addEventListener('touchcancel',()=>sw=null);
- cal.addEventListener('touchend',e=>{if(!sw)return;const c=e.changedTouches[0],dx=c.clientX-sw.x,dy=c.clientY-sw.y,dt=Date.now()-sw.t;sw=null;
-  if(Math.abs(dx)<60||Math.abs(dx)<Math.abs(dy)*1.8||dt>900)return;block=Date.now();const nx=dx<0;
+// Gehört wird am berührten Element selbst: Wird der Kalender während der Berührung neu gezeichnet, ginge das Ende sonst verloren.
+{const cal=document.getElementById('grid').closest('.pane');let sw=null,block=0;
+ const move=e=>{if(sw&&e.touches.length===1){const c=e.touches[0];sw.dx=c.clientX-sw.x;sw.dy=c.clientY-sw.y}};
+ const drop=()=>{if(!sw)return;const {el,on}=sw;sw=null;el.removeEventListener('touchmove',move);el.removeEventListener('touchend',on);el.removeEventListener('touchcancel',on)};
+ const end=e=>{if(!sw)return;if(e.type==='touchend'){const c=e.changedTouches[0];sw.dx=c.clientX-sw.x;sw.dy=c.clientY-sw.y}
+  const {dx,dy,t}=sw;drop();if(Math.abs(dx)<50||Math.abs(dx)<Math.abs(dy)*1.5||Date.now()-t>2500)return;block=Date.now();const nx=dx<0;
   document.getElementById(nx?'next':'prev').click();
-  if(!still)for(const id of ['grid','month','agenda'])document.getElementById(id).animate([{transform:`translateX(${nx?70:-70}px)`,opacity:.2},{transform:'none',opacity:1}],{duration:240,easing:'ease-out'})});
+  if(!still)for(const id of ['grid','month','agenda'])document.getElementById(id).animate([{transform:`translateX(${nx?70:-70}px)`,opacity:.2},{transform:'none',opacity:1}],{duration:240,easing:'ease-out'});
+  gRenew()};
+ cal.addEventListener('touchstart',e=>{drop();if(e.touches.length!==1)return;const c=e.touches[0],el=e.target;sw={x:c.clientX,y:c.clientY,dx:0,dy:0,t:Date.now(),el,on:end};
+  el.addEventListener('touchmove',move,{passive:true});el.addEventListener('touchend',end);el.addEventListener('touchcancel',end)},{passive:true});
  cal.addEventListener('click',e=>{if(e.isTrusted&&Date.now()-block<350){e.stopPropagation();e.preventDefault()}},true)}
 
 // ===== Wetter (Open-Meteo, ohne Konto und ohne Standortabfrage) =====
